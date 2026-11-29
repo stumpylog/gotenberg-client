@@ -42,22 +42,22 @@ class TestHttpx2BackendSync:
         assert isinstance(status, HealthStatus)
 
     def test_chromium_html_to_pdf(self, sync_httpx2_client: SyncGotenbergClient, basic_html_file: Path):
-        with sync_httpx2_client.chromium.html_to_pdf() as route:
-            resp = route.index(basic_html_file).run()
+        route = sync_httpx2_client.chromium.html_to_pdf()
+        resp = route.index(basic_html_file).run()
         assert resp.status_code == HTTPStatus.OK
         assert resp.headers["Content-Type"] == "application/pdf"
 
     def test_libre_office_to_pdf(self, sync_httpx2_client: SyncGotenbergClient, odt_sample_file: Path):
-        with sync_httpx2_client.libre_office.to_pdf() as route:
-            resp = route.convert(odt_sample_file).run()
+        route = sync_httpx2_client.libre_office.to_pdf()
+        resp = route.convert(odt_sample_file).run()
         assert resp.status_code == HTTPStatus.OK
         assert resp.headers["Content-Type"] == "application/pdf"
 
     def test_merge_pdfs(self, sync_httpx2_client: SyncGotenbergClient, sample_directory: Path):
-        with sync_httpx2_client.merge.merge() as route:
-            resp = route.merge(
-                [sample_directory / "z_first_merge.pdf", sample_directory / "a_merge_second.pdf"],
-            ).run()
+        route = sync_httpx2_client.merge.merge()
+        resp = route.merge(
+            [sample_directory / "z_first_merge.pdf", sample_directory / "a_merge_second.pdf"],
+        ).run()
         assert resp.status_code == HTTPStatus.OK
         assert resp.headers["Content-Type"] == "application/pdf"
 
@@ -74,7 +74,7 @@ class TestHttpx2BackendAsync:
         assert isinstance(status, HealthStatus)
 
     async def test_chromium_html_to_pdf(self, async_httpx2_client: AsyncGotenbergClient, basic_html_file: Path):
-        async with async_httpx2_client.chromium.html_to_pdf() as route:
-            resp = await route.index(basic_html_file).run()
+        route = async_httpx2_client.chromium.html_to_pdf()
+        resp = await route.index(basic_html_file).run()
         assert resp.status_code == HTTPStatus.OK
         assert resp.headers["Content-Type"] == "application/pdf"

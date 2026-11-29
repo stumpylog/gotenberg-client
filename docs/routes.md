@@ -265,18 +265,18 @@ from datetime import datetime
 from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.chromium.html_to_pdf() as route:
-        response = (
-            route.index(Path("my-index.html"))
-            .metadata(
-                title="My Document",
-                author="John Doe",
-                creation_date=datetime.now(),
-                keywords=["sample", "document"],
-                subject="Sample PDF Generation",
-            )
-            .run()
+    route = client.chromium.html_to_pdf()
+    response = (
+        route.index(Path("my-index.html"))
+        .metadata(
+            title="My Document",
+            author="John Doe",
+            creation_date=datetime.now(),
+            keywords=["sample", "document"],
+            subject="Sample PDF Generation",
         )
+        .run()
+    )
 ```
 
 Supported metadata fields:
@@ -474,9 +474,9 @@ from gotenberg_client.options import PdfAFormat
 from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.pdf_convert.to_pdfa() as route:
-        response = route.convert(Path("my.pdf")).pdf_format(PdfAFormat.A2b).run()
-        response.to_file(Path("my-pdfa.pdf"))
+    route = client.pdf_convert.to_pdfa()
+    response = route.convert(Path("my.pdf")).pdf_format(PdfAFormat.A2b).run()
+    response.to_file(Path("my-pdfa.pdf"))
 ```
 
 ## Read PDF Metadata
@@ -498,9 +498,9 @@ from gotenberg_client import GotenbergClient
 from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.metadata.read() as route:
-        metadata = route.read(Path("my.pdf")).run()
-        # metadata == {"my.pdf": {"Title": "...", "Author": "...", ...}}
+    route = client.metadata.read()
+    metadata = route.read(Path("my.pdf")).run()
+    # metadata == {"my.pdf": {"Title": "...", "Author": "...", ...}}
 ```
 
 ## Write PDF Metadata
@@ -521,9 +521,9 @@ from gotenberg_client import GotenbergClient
 from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.metadata.write() as route:
-        response = route.write(Path("my.pdf")).metadata(title="New Title", author="New Author").run()
-        response.to_file(Path("my-updated.pdf"))
+    route = client.metadata.write()
+    response = route.write(Path("my.pdf")).metadata(title="New Title", author="New Author").run()
+    response.to_file(Path("my-updated.pdf"))
 ```
 
 ## Merge PDFs
@@ -559,9 +559,9 @@ from gotenberg_client import GotenbergClient
 from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.merge.merge() as route:
-        response = route.merge([Path("a.pdf"), Path("b.pdf"), Path("c.pdf")]).run()
-        response.to_file(Path("merged.pdf"))
+    route = client.merge.merge()
+    response = route.merge([Path("a.pdf"), Path("b.pdf"), Path("c.pdf")]).run()
+    response.to_file(Path("merged.pdf"))
 ```
 
 !!! note
@@ -603,10 +603,10 @@ from gotenberg_client import GotenbergClient
 from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.split.split() as route:
-        response = route.split(Path("large.pdf")).split_mode("pages").split_span("1-3").run()
-        # Split produces a ZIP containing the resulting pages
-        response.to_file(Path("split.zip"))
+    route = client.split.split()
+    response = route.split(Path("large.pdf")).split_mode("pages").split_span("1-3").run()
+    # Split produces a ZIP containing the resulting pages
+    response.to_file(Path("split.zip"))
 ```
 
 ## Flatten PDFs
@@ -624,9 +624,9 @@ from gotenberg_client import GotenbergClient
 from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.flatten.flatten() as route:
-        response = route.flatten(Path("my.pdf")).run()
-        response.to_file(Path("flattened.pdf"))
+    route = client.flatten.flatten()
+    response = route.flatten(Path("my.pdf")).run()
+    response.to_file(Path("flattened.pdf"))
 ```
 
 ## Optimize PDFs
@@ -652,9 +652,9 @@ from gotenberg_client import GotenbergClient
 from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.optimize.optimize() as route:
-        response = route.optimize(Path("my.pdf")).image_quality(60).run()
-        response.to_file(Path("optimized.pdf"))
+    route = client.optimize.optimize()
+    response = route.optimize(Path("my.pdf")).image_quality(60).run()
+    response.to_file(Path("optimized.pdf"))
 ```
 
 ## Watermark PDFs
@@ -676,14 +676,11 @@ from gotenberg_client.options import WatermarkStampSource
 from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.watermark.watermark() as route:
-        response = (
-            route.add_file(Path("my.pdf"))
-            .watermark_source(WatermarkStampSource.Text)
-            .watermark_expression("DRAFT")
-            .run()
-        )
-        response.to_file(Path("watermarked.pdf"))
+    route = client.watermark.watermark()
+    response = (
+        route.add_file(Path("my.pdf")).watermark_source(WatermarkStampSource.Text).watermark_expression("DRAFT").run()
+    )
+    response.to_file(Path("watermarked.pdf"))
 ```
 
 See [Watermark](#watermark) in Global Options for all available watermark configuration options. This route also supports [Stamp](#stamp), [Rotate](#rotate), [Encrypt](#encrypt), [Embeds](#embeds), [PDF/A & PDF/UA](#pdfa--pdfua-1), [PDF Metadata Support](#pdf-metadata-support), and [Download From](#download-from).
@@ -707,14 +704,11 @@ from gotenberg_client.options import WatermarkStampSource
 from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.stamp.stamp() as route:
-        response = (
-            route.add_file(Path("my.pdf"))
-            .stamp_source(WatermarkStampSource.Text)
-            .stamp_expression("CONFIDENTIAL")
-            .run()
-        )
-        response.to_file(Path("stamped.pdf"))
+    route = client.stamp.stamp()
+    response = (
+        route.add_file(Path("my.pdf")).stamp_source(WatermarkStampSource.Text).stamp_expression("CONFIDENTIAL").run()
+    )
+    response.to_file(Path("stamped.pdf"))
 ```
 
 See [Stamp](#stamp) in Global Options for all available stamp configuration options. This route also supports [Watermark](#watermark), [Rotate](#rotate), [Encrypt](#encrypt), [Embeds](#embeds), [PDF/A & PDF/UA](#pdfa--pdfua-1), [PDF Metadata Support](#pdf-metadata-support), and [Download From](#download-from).
@@ -738,9 +732,9 @@ from gotenberg_client.options import RotateAngle
 from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.rotate.rotate() as route:
-        response = route.add_file(Path("my.pdf")).rotate(RotateAngle.Clockwise90).run()
-        response.to_file(Path("rotated.pdf"))
+    route = client.rotate.rotate()
+    response = route.add_file(Path("my.pdf")).rotate(RotateAngle.Clockwise90).run()
+    response.to_file(Path("rotated.pdf"))
 ```
 
 An optional `pages` string argument limits rotation to specific pages (e.g. `"1-3"`). This route also supports [Encrypt](#encrypt), [Embeds](#embeds), [PDF/A & PDF/UA](#pdfa--pdfua-1), [PDF Metadata Support](#pdf-metadata-support), and [Download From](#download-from).
@@ -763,14 +757,14 @@ from gotenberg_client import GotenbergClient
 from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.encrypt.encrypt() as route:
-        response = (
-            route.add_file(Path("my.pdf"))
-            .user_password("open-secret")
-            .owner_password("edit-secret")  # optional
-            .run()
-        )
-        response.to_file(Path("encrypted.pdf"))
+    route = client.encrypt.encrypt()
+    response = (
+        route.add_file(Path("my.pdf"))
+        .user_password("open-secret")
+        .owner_password("edit-secret")  # optional
+        .run()
+    )
+    response.to_file(Path("encrypted.pdf"))
 ```
 
 !!! note
@@ -795,9 +789,9 @@ from gotenberg_client import GotenbergClient
 from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.embed.embed() as route:
-        response = route.add_pdf(Path("invoice.pdf")).embed(Path("factur-x.xml")).run()
-        response.to_file(Path("invoice-with-attachment.pdf"))
+    route = client.embed.embed()
+    response = route.add_pdf(Path("invoice.pdf")).embed(Path("factur-x.xml")).run()
+    response.to_file(Path("invoice-with-attachment.pdf"))
 ```
 
 This route also supports [Download From](#download-from).
@@ -823,9 +817,9 @@ from gotenberg_client import GotenbergClient, BookmarkEntry
 from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.bookmarks.read() as route:
-        bookmarks = route.read(Path("my.pdf")).run()
-        # bookmarks == {"my.pdf": [{"title": "Chapter 1", "page": 1, "children": []}]}
+    route = client.bookmarks.read()
+    bookmarks = route.read(Path("my.pdf")).run()
+    # bookmarks == {"my.pdf": [{"title": "Chapter 1", "page": 1, "children": []}]}
 ```
 
 ## Write PDF Bookmarks
@@ -857,9 +851,9 @@ bookmarks: list[BookmarkEntry] = [
 ]
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.bookmarks.write() as route:
-        response = route.add_file(Path("my.pdf")).bookmarks(bookmarks).run()
-        response.to_file(Path("my-with-bookmarks.pdf"))
+    route = client.bookmarks.write()
+    response = route.add_file(Path("my.pdf")).bookmarks(bookmarks).run()
+    response.to_file(Path("my-with-bookmarks.pdf"))
 ```
 
 `BookmarkEntry` is a typed dict with fields:
@@ -919,8 +913,8 @@ with GotenbergClient("http://localhost:3000") as client:
 Set a trace ID on any route to correlate Gotenberg server logs with your requests:
 
 ```python
-with client.chromium.html_to_pdf() as route:
-    response = route.index(Path("index.html")).trace_id("my-request-123").run()
+route = client.chromium.html_to_pdf()
+response = route.index(Path("index.html")).trace_id("my-request-123").run()
 ```
 
 ### Output Filename
@@ -930,8 +924,8 @@ with client.chromium.html_to_pdf() as route:
 Control the filename Gotenberg sets in the `Content-Disposition` response header:
 
 ```python
-with client.chromium.html_to_pdf() as route:
-    response = route.index(Path("index.html")).output_filename("report.pdf").run()
+route = client.chromium.html_to_pdf()
+response = route.index(Path("index.html")).output_filename("report.pdf").run()
 ```
 
 ### Download From
@@ -947,13 +941,13 @@ from gotenberg_client.options import DownloadFromUrl
 from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.chromium.url_to_pdf() as route:
-        response = route.download_from(
-            [
-                DownloadFromUrl(url="https://example.com/my.html"),
-            ]
-        ).run()
-        response.to_file(Path("output.pdf"))
+    route = client.chromium.url_to_pdf()
+    response = route.download_from(
+        [
+            DownloadFromUrl(url="https://example.com/my.html"),
+        ]
+    ).run()
+    response.to_file(Path("output.pdf"))
 ```
 
 `DownloadFromUrl` fields:
@@ -980,8 +974,8 @@ Re-encodes the images of the resulting PDF as JPEG to reduce the file size. Supp
 Only lossless images of at least 30 KiB are re-encoded. Text, vectors, JPEG images, images with transparency and CMYK images are left alone.
 
 ```python
-with client.chromium.html_to_pdf() as route:
-    route.index(Path("index.html")).optimize_images(quality=60).run()
+route = client.chromium.html_to_pdf()
+route.index(Path("index.html")).optimize_images(quality=60).run()
 ```
 
 ### Watermark

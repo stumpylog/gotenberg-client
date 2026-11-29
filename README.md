@@ -20,9 +20,9 @@ from gotenberg_client import GotenbergClient
 from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.chromium.html_to_pdf() as route:
-        response = route.index(Path("my-index.html")).run()
-        response.to_file(Path("my-index.pdf"))
+    route = client.chromium.html_to_pdf()
+    response = route.index(Path("my-index.html")).run()
+    response.to_file(Path("my-index.pdf"))
 ```
 
 Four lines (excluding imports) to convert HTML to PDF.
@@ -77,9 +77,9 @@ from gotenberg_client import GotenbergClient
 from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.chromium.html_to_pdf() as route:
-        response = route.index(Path("my-index.html")).run()
-        response.to_file(Path("my-index.pdf"))
+    route = client.chromium.html_to_pdf()
+    response = route.index(Path("my-index.html")).run()
+    response.to_file(Path("my-index.pdf"))
 ```
 
 ### Async support
@@ -89,9 +89,9 @@ from gotenberg_client import AsyncGotenbergClient
 from pathlib import Path
 
 async with AsyncGotenbergClient("http://localhost:3000") as client:
-    async with client.chromium.html_to_pdf() as route:
-        response = await route.index(Path("my-index.html")).run()
-        response.to_file(Path("my-index.pdf"))
+    route = client.chromium.html_to_pdf()
+    response = await route.index(Path("my-index.html")).run()
+    response.to_file(Path("my-index.pdf"))
 ```
 
 ### HTML with additional resources
@@ -101,9 +101,9 @@ from gotenberg_client import GotenbergClient
 from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.chromium.html_to_pdf() as route:
-        response = route.index(Path("my-index.html")).resource("image.png").resource("style.css").run()
-        response.to_file(Path("my-index.pdf"))
+    route = client.chromium.html_to_pdf()
+    response = route.index(Path("my-index.html")).resource("image.png").resource("style.css").run()
+    response.to_file(Path("my-index.pdf"))
 ```
 
 ### URL to PDF in landscape
@@ -113,9 +113,9 @@ from gotenberg_client import GotenbergClient
 from gotenberg_client.options import PageOrientation
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.chromium.url_to_pdf() as route:
-        response = route.url("https://hello.world").orient(PageOrientation.Landscape).run()
-        response.to_file(Path("my-world.pdf"))
+    route = client.chromium.url_to_pdf()
+    response = route.url("https://hello.world").orient(PageOrientation.Landscape).run()
+    response.to_file(Path("my-world.pdf"))
 ```
 
 ### PDF/A output format
@@ -126,11 +126,9 @@ from gotenberg_client.options import PdfAFormat
 from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.chromium.html_to_pdf() as route:
-        response = (
-            route.index(Path("my-index.html")).resources(["image.png", "style.css"]).pdf_format(PdfAFormat.A2b).run()
-        )
-        response.to_file(Path("my-index.pdf"))
+    route = client.chromium.html_to_pdf()
+    response = route.index(Path("my-index.html")).resources(["image.png", "style.css"]).pdf_format(PdfAFormat.A2b).run()
+    response.to_file(Path("my-index.pdf"))
 ```
 
 ### PDF metadata
@@ -140,19 +138,19 @@ from gotenberg_client import GotenbergClient
 from datetime import datetime
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.chromium.html_to_pdf() as route:
-        response = (
-            route.index("my-index.html")
-            .metadata(
-                title="My Document",
-                author="John Doe",
-                subject="Example PDF",
-                keywords=["sample", "document", "test"],
-                creation_date=datetime.now(),
-            )
-            .run()
+    route = client.chromium.html_to_pdf()
+    response = (
+        route.index("my-index.html")
+        .metadata(
+            title="My Document",
+            author="John Doe",
+            subject="Example PDF",
+            keywords=["sample", "document", "test"],
+            creation_date=datetime.now(),
         )
-        response.to_file(Path("my-index.pdf"))
+        .run()
+    )
+    response.to_file(Path("my-index.pdf"))
 ```
 
 ### Choosing an HTTP backend
@@ -192,9 +190,9 @@ or omit `auth` / pass `None` for the backend's default behavior:
 from gotenberg_client import GotenbergClient
 
 with GotenbergClient("http://localhost:3000", auth=("user", "secret")) as client:
-    with client.chromium.html_to_pdf() as route:
-        response = route.index(Path("my-index.html")).run()
-        response.to_file(Path("my-index.pdf"))
+    route = client.chromium.html_to_pdf()
+    response = route.index(Path("my-index.html")).run()
+    response.to_file(Path("my-index.pdf"))
 ```
 
 You can also pass native authentication supported by your selected backend:
@@ -242,8 +240,7 @@ Every route returns a `GotenbergResponse`. Whether it holds a single file (a PDF
 
 ### Resource cleanup
 
-Both the client and routes should be used as context managers for proper cleanup.
-If that isn't possible, call `.close()` explicitly:
+The client is the only context manager. Routes are plain builders: `run()` and `run_with_retry()` open the files they upload for the duration of each request attempt and close them afterwards, including when the request fails. If using the client as a context manager isn't possible, call `.close()` explicitly:
 
 ```python
 from gotenberg_client import GotenbergClient
@@ -251,12 +248,8 @@ from pathlib import Path
 
 client = GotenbergClient("http://localhost:3000")
 try:
-    route = client.merge.merge()
-    try:
-        response = route.merge([Path("myfile.pdf"), Path("otherfile.pdf")]).run()
-        response.to_file(Path("merged.pdf"))
-    finally:
-        route.close()
+    response = client.chromium.html_to_pdf().index(Path("my-index.html")).run()
+    response.to_file(Path("my-index.pdf"))
 finally:
     client.close()
 ```

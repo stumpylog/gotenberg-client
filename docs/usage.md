@@ -138,6 +138,8 @@ To ensure proper cleanup of connection, it is suggested to use the client as a c
 manager. If not using as a context manager, the user should call `.close()`, preferably
 inside a `finally` block.
 
+Routes are not context managers. A route opens the files it uploads only while a request is in flight and closes them when the request finishes, including when it fails.
+
 ## Routes
 
 The library supports all the [routes](https://gotenberg.dev/docs/routes) defined
@@ -149,8 +151,8 @@ look like this:
 
 ```python
 with GotenbergClient("http://localhost:3000") as client:
-    with client.chromium.html_to_pdf() as route:
-        ....
+    route = client.chromium.html_to_pdf()
+    ....
 ```
 
 The exact options of each route vary, according to the Gotenberg documentation. Many
@@ -165,15 +167,10 @@ from gotenberg_client import GotenbergClient
 from gotenberg_client.constants import A4
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.chromium.markdown_to_pdf() as route:
-        response = (
-            route.index("main.html")
-            .markdown_file("readme.md")
-            .size(A4)
-            .resource("styles.css")
-            .fail_on_exceptions()
-            .run()
-        )
+    route = client.chromium.markdown_to_pdf()
+    response = (
+        route.index("main.html").markdown_file("readme.md").size(A4).resource("styles.css").fail_on_exceptions().run()
+    )
 ```
 
 Once all configuration is completed, call `.run()`. This sends the request to Gotenberg
@@ -199,9 +196,9 @@ with GotenbergClient("http://localhost:3000") as client:
     client.set_webhook_http_method("POST")  # "POST", "PATCH", or "PUT"
     client.set_webhook_extra_headers({"Authorization": "Bearer my-token"})
 
-    with client.chromium.html_to_pdf() as route:
-        route.index(Path("index.html")).run()
-        # Gotenberg processes the request asynchronously and POSTs to the webhook URL
+    route = client.chromium.html_to_pdf()
+    route.index(Path("index.html")).run()
+    # Gotenberg processes the request asynchronously and POSTs to the webhook URL
 ```
 
 Webhook configuration methods on the client:
@@ -223,11 +220,11 @@ HTTP errors (non-2xx responses) raise `HttpStatusError`, which is exported from
 from gotenberg_client import GotenbergClient, HttpStatusError
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.chromium.html_to_pdf() as route:
-        try:
-            resp = route.index("index.html").run()
-        except HttpStatusError as e:
-            print(f"Gotenberg returned {e.response.status_code}")
+    route = client.chromium.html_to_pdf()
+    try:
+        resp = route.index("index.html").run()
+    except HttpStatusError as e:
+        print(f"Gotenberg returned {e.response.status_code}")
 ```
 
 If you were previously catching `httpx.HTTPStatusError`, update to `HttpStatusError`
@@ -240,15 +237,15 @@ which raises `MaxRetriesExceededError` after all attempts are exhausted:
 from gotenberg_client import GotenbergClient, MaxRetriesExceededError
 
 with GotenbergClient("http://localhost:3000") as client:
-    with client.chromium.html_to_pdf() as route:
-        try:
-            resp = route.index(Path("index.html")).run_with_retry(
-                max_retry_count=5,  # number of attempts (default: 5)
-                initial_retry_wait=5.0,  # seconds before first retry (default: 5.0)
-                retry_scale=2.0,  # multiplier applied after each attempt (default: 2.0)
-            )
-        except MaxRetriesExceededError as e:
-            print(f"Gave up after retries, last status: {e.response.status_code}")
+    route = client.chromium.html_to_pdf()
+    try:
+        resp = route.index(Path("index.html")).run_with_retry(
+            max_retry_count=5,  # number of attempts (default: 5)
+            initial_retry_wait=5.0,  # seconds before first retry (default: 5.0)
+            retry_scale=2.0,  # multiplier applied after each attempt (default: 2.0)
+        )
+    except MaxRetriesExceededError as e:
+        print(f"Gave up after retries, last status: {e.response.status_code}")
 ```
 
 The default retry pattern waits 5 s, 10 s, 20 s, 40 s, then 80 s between attempts.

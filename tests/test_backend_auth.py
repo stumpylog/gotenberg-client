@@ -172,10 +172,8 @@ def http_backend(request, httpx_mock, mocker):
 def test_httpx_auth_sync(http_backend, kind, selection, basic_html_file):
     module, captured = http_backend
     backend = module.__name__ if selection == "explicit" else "auto"
-    with (
-        SyncGotenbergClient(_HOST, backend=backend, auth=_httpx_auth(module, kind)) as client,
-        client.chromium.html_to_pdf() as route,
-    ):
+    with SyncGotenbergClient(_HOST, backend=backend, auth=_httpx_auth(module, kind)) as client:
+        route = client.chromium.html_to_pdf()
         _assert_response(_configure(route, basic_html_file).run())
     assert len(captured) == 1
     _assert_upload(*captured[0], kind, basic_html_file)
@@ -186,10 +184,8 @@ def test_httpx_auth_sync(http_backend, kind, selection, basic_html_file):
 async def test_httpx_auth_async(http_backend, kind, selection, basic_html_file):
     module, captured = http_backend
     backend = module.__name__ if selection == "explicit" else "auto"
-    async with (
-        AsyncGotenbergClient(_HOST, backend=backend, auth=_httpx_auth(module, kind)) as client,
-        client.chromium.html_to_pdf() as route,
-    ):
+    async with AsyncGotenbergClient(_HOST, backend=backend, auth=_httpx_auth(module, kind)) as client:
+        route = client.chromium.html_to_pdf()
         _assert_response(await _configure(route, basic_html_file).run())
     assert len(captured) == 1
     _assert_upload(*captured[0], kind, basic_html_file)
@@ -218,10 +214,8 @@ def test_session_auth_sync(module, kind, selection, basic_html_file, mocker):
 
     transport = mocker.patch.object(module.adapters.HTTPAdapter, "send", side_effect=send)
     backend = module.__name__ if selection == "explicit" else "auto"
-    with (
-        SyncGotenbergClient(_HOST, backend=backend, auth=_session_auth(module, kind)) as client,
-        client.chromium.html_to_pdf() as route,
-    ):
+    with SyncGotenbergClient(_HOST, backend=backend, auth=_session_auth(module, kind)) as client:
+        route = client.chromium.html_to_pdf()
         _assert_response(_configure(route, basic_html_file).run())
     transport.assert_called_once()
 
@@ -249,10 +243,8 @@ async def test_niquests_auth_async(kind, selection, basic_html_file, mocker):
 
     transport = mocker.patch.object(niquests.adapters.AsyncHTTPAdapter, "send", side_effect=send)
     backend = "niquests" if selection == "explicit" else "auto"
-    async with (
-        AsyncGotenbergClient(_HOST, backend=backend, auth=auth) as client,
-        client.chromium.html_to_pdf() as route,
-    ):
+    async with AsyncGotenbergClient(_HOST, backend=backend, auth=auth) as client:
+        route = client.chromium.html_to_pdf()
         _assert_response(await _configure(route, basic_html_file).run())
     transport.assert_awaited_once()
 
