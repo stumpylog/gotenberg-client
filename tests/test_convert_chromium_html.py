@@ -1,7 +1,9 @@
 # SPDX-FileCopyrightText: 2023-present Trenton H <rda0128ou@mozmail.com>
 #
 # SPDX-License-Identifier: MPL-2.0
+import zipfile
 from datetime import timedelta
+from http import HTTPStatus
 from pathlib import Path
 
 import pikepdf
@@ -16,7 +18,10 @@ from gotenberg_client.options import Measurement
 from gotenberg_client.options import MeasurementUnitType
 from gotenberg_client.options import PageMarginsType
 from gotenberg_client.options import PageOrientation
+from gotenberg_client.options import PaperSize
 from gotenberg_client.options import PdfAFormat
+from gotenberg_client.stages import Remediate
+from gotenberg_client.stages import Split
 from tests.utils import verify_basic_response_values_pdf
 from tests.utils import verify_stream_contains
 
@@ -94,18 +99,14 @@ class TestConvertChromiumHtml:
             .run_with_retry(),
         )
 
-    async def test_convert_split_mode_async(
+    async def test_convert_split_stage_async(
         self,
         async_html_to_pdf_route: AsyncHtmlToPdfRoute,
         basic_html_file: Path,
     ):
-        await (
-            async_html_to_pdf_route.index(basic_html_file)
-            .split_mode("pages")
-            .split_span("1,2")
-            .split_unify(split_unify=False)
-            .run_with_retry()
-        )
+        response = await async_html_to_pdf_route.index(basic_html_file).add_stage(Split(every=1)).run_with_retry()
+
+        assert response.status_code == HTTPStatus.OK
 
     def test_convert_html_from_string_sync(self, sync_html_to_pdf_route: SyncHtmlToPdfRoute, basic_html_file: Path):
         html_str = basic_html_file.read_text()
@@ -133,7 +134,7 @@ class TestConvertChromiumHtml:
         gt_format: PdfAFormat,
         pike_format: str,
     ):
-        response = sync_html_to_pdf_route.index(basic_html_file).pdf_format(gt_format).run_with_retry()
+        response = sync_html_to_pdf_route.index(basic_html_file).add_stage(Remediate(gt_format)).run_with_retry()
 
         verify_basic_response_values_pdf(response)
 
@@ -155,7 +156,7 @@ class TestConvertChromiumHtml:
         gt_format: PdfAFormat,
         pike_format: str,
     ):
-        response = await async_html_to_pdf_route.index(basic_html_file).pdf_format(gt_format).run_with_retry()
+        response = await async_html_to_pdf_route.index(basic_html_file).add_stage(Remediate(gt_format)).run_with_retry()
 
         verify_basic_response_values_pdf(response)
 
@@ -164,6 +165,43 @@ class TestConvertChromiumHtml:
         with pikepdf.open(output) as pdf:
             meta = pdf.open_metadata()
             assert meta.pdfa_status == pike_format
+
+    def test_convert_paper_size_and_native_options_sync(
+        self,
+        sync_html_to_pdf_route: SyncHtmlToPdfRoute,
+        basic_html_file: Path,
+        tmp_path: Path,
+    ):
+        response = (
+            sync_html_to_pdf_route.index(basic_html_file)
+            .paper_size(PaperSize.A5)
+            .native_pages("1")
+            .native_bookmarks(generate=True)
+            .native_tagged_pdf(generate=True)
+            .skip_network_almost_idle_event(skip=True)
+            .run_with_retry()
+        )
+
+        verify_basic_response_values_pdf(response)
+        output = tmp_path / "paper_size.pdf"
+        response.to_file(output)
+        with pikepdf.open(output) as pdf:
+            _, _, width, height = (float(x) for x in pdf.pages[0].mediabox)
+            # A5 is 148 by 210 mm, which is about 420 by 596 points
+            assert round(width) == 420
+            assert round(height) == 596
+
+    def test_convert_archives_sync(
+        self,
+        sync_html_to_pdf_route: SyncHtmlToPdfRoute,
+        basic_html_file: Path,
+        tmp_path: Path,
+    ):
+        archive = tmp_path / "site.zip"
+        with zipfile.ZipFile(archive, "w") as zf:
+            zf.write(basic_html_file, arcname="index.html")
+
+        verify_basic_response_values_pdf(sync_html_to_pdf_route.archives([archive]).run_with_retry())
 
     def test_convert_additional_file_string_with_name_sync(
         self,

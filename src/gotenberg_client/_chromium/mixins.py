@@ -7,6 +7,7 @@
 # SPDX-License-Identifier: MPL-2.0
 import json
 from collections.abc import Iterable
+from collections.abc import Mapping
 from datetime import timedelta
 from http import HTTPStatus
 from pathlib import Path
@@ -20,6 +21,9 @@ from gotenberg_client.options import CookieJar
 from gotenberg_client.options import PageMarginsType
 from gotenberg_client.options import PageOrientation
 from gotenberg_client.options import PageSize
+from gotenberg_client.options import PaperSize
+
+ConsoleMessageType = Literal["log", "debug", "info", "warning", "error", "assert"]
 
 
 class SinglePageMixin:
@@ -73,6 +77,22 @@ class PageSizeMixin:
         self._form_data.update(size.to_form())  # type: ignore[attr-defined,misc]
         return self
 
+    def paper_size(self, paper_size: PaperSize) -> Self:
+        """
+        Sets the 'paperSize' property to a named paper size.
+
+        Chromium prints on Letter without it. `size` sets a custom width and height, and each of those
+        overrides one side of the named paper size.
+
+        Args:
+            paper_size: A `PaperSize` member, such as `PaperSize.A4`.
+
+        Returns:
+            self: The current instance of the class, allowing for method chaining.
+        """
+        self._form_data.update(paper_size.to_form())  # type: ignore[attr-defined,misc]
+        return self
+
 
 class MarginMixin:
     """
@@ -119,23 +139,24 @@ class CssPageSizeMixin:
         return self
 
 
-class DocumentOutlineMixin:
+class NativeBookmarksMixin:
     """
-    See [documentation](https://gotenberg.dev/docs/routes#page-properties-chromium) for more details.
+    See [documentation](https://gotenberg.dev/docs/chromium/convert-html#add-bookmarks-and-tags) for more details.
     """
 
-    def generate_document_outline(self, *, generate_document_outline: bool) -> Self:
+    def native_bookmarks(self, *, generate: bool) -> Self:
         """
-        Sets the 'generateDocumentOutline' property.
+        Sets the 'nativeBookmarks' property. Chromium builds bookmarks from the page's headings, and the
+        option implies a tagged PDF.
 
         Args:
-            generate_document_outline:  Whether to generate a document outline
+            generate: Whether Chromium builds bookmarks from the headings.
 
         Returns:
             self: The current instance of the class, allowing for method chaining.
 
         """
-        self._form_data.update(bool_to_form("generateDocumentOutline", generate_document_outline))  # type: ignore[attr-defined,misc]
+        self._form_data.update(bool_to_form("nativeBookmarks", generate))  # type: ignore[attr-defined,misc]
         return self
 
 
@@ -256,28 +277,25 @@ class ScaleMixin:
         return self
 
 
-class NativePageRangeMixin:
+class NativePagesMixin:
     """
-     Allows for selecting specific pages or ranges of pages to be included in the output.
+    Allows for selecting specific pages or ranges of pages to be printed by Chromium.
 
-    See [documentation](https://gotenberg.dev/docs/routes#page-properties-chromium) for more details.
+    See [documentation](https://gotenberg.dev/docs/chromium/convert-html) for more details.
     """
 
-    def page_ranges(self, ranges: str) -> Self:
+    def native_pages(self, pages: str) -> Self:
         """
-        Sets the native page range string.  Allows for specifying some range or
-        just a few pages.
+        Sets the 'nativePages' property, the pages Chromium prints.
 
         Args:
-            ranges: The native page range string.  This string follows the format
-                    expected by the PDF engine.  Examples include "1-5", "1,3,5",
-                    or "2-4,7".  Consult the documentation for the exact
-                    expected format.
+            pages: The pages in Chromium's syntax, such as "1-5", "1,3,5" or "2-4,7". A page past the end of
+                   the document makes Gotenberg answer 400.
 
         Returns:
             self: The current instance of the class, allowing for method chaining.
         """
-        self._form_data.update({"nativePageRanges": ranges})  # type: ignore[attr-defined,misc]
+        self._form_data.update({"nativePages": pages})  # type: ignore[attr-defined,misc]
         return self
 
 
@@ -375,6 +393,19 @@ class RenderControlMixin:
             self: The current instance of the class, allowing for method chaining.
         """
         self._form_data.update({"waitForExpression": expr})  # type: ignore[attr-defined,misc]
+        return self
+
+    def wait_for_window_status(self, status: str) -> Self:
+        """
+        Waits until `window.status` equals the given value before rendering.
+
+        Args:
+            status: The value `window.status` must reach.
+
+        Returns:
+            self: The current instance of the class, allowing for method chaining.
+        """
+        self._form_data.update({"waitForWindowStatus": status})  # type: ignore[attr-defined,misc]
         return self
 
 
@@ -481,6 +512,16 @@ class ConsoleExceptionMixin:
         """
         return self.fail_on_console_exception(fail_on_console_exception=False)
 
+    def fail_on_console_message_types(self, types: Iterable[ConsoleMessageType]) -> Self:
+        """
+        Fails the conversion (409) when the page writes a console message of one of the given types.
+
+        Args:
+            types: Any of "log", "debug", "info", "warning", "error" or "assert".
+        """
+        self._form_data.update({"failOnConsoleMessageTypes": json.dumps(list(types))})  # type: ignore[attr-defined,misc]
+        return self
+
 
 class PerformanceModeMixin:
     """
@@ -488,9 +529,7 @@ class PerformanceModeMixin:
 
     See [documentation](https://gotenberg.dev/docs/routes#performance-mode-chromium) for more details.
 
-    Note: Prior to Gotenberg 8.11.0, skipNetworkIdleEvent defaulted to false. Users on
-    older servers should verify this behavior does not cause unexpected performance changes
-    when enabling performance mode.
+    Gotenberg 9 skips the network idle event unless told otherwise.
     """
 
     def performance_mode(self, *, use_performance_mode: bool) -> Self:
@@ -510,7 +549,7 @@ class ScreenShotSettingsMixin:
     """
 
     QUALITY_MAX: Final[int] = 100
-    QUALITY_MIN: Final[int] = 0
+    QUALITY_MIN: Final[int] = 1
 
     def width(self, width: int) -> Self:
         self._form_data.update({"width": str(width)})  # type: ignore[attr-defined,misc]
@@ -546,10 +585,10 @@ class ScreenShotSettingsMixin:
 
     def quality(self, quality: int) -> Self:
         """
-        Sets the quality of the screenshot (0-100).
+        Sets the quality of the screenshot (1-100). Values outside the range are clamped, with a warning.
 
         Args:
-            quality (int): The desired quality level (0-100).
+            quality (int): The desired quality level (1-100).
 
         Returns:
             ScreenshotRoute: This object itself for method chaining.
@@ -563,6 +602,21 @@ class ScreenShotSettingsMixin:
             quality = self.QUALITY_MIN
 
         self._form_data.update({"quality": str(quality)})  # type: ignore[attr-defined,misc]
+        return self
+
+    def selector(self, selector: str) -> Self:
+        """
+        Captures the first element matching the CSS selector, over `clip`. Gotenberg answers 400 when no
+        visible element matches.
+        """
+        self._form_data.update({"selector": selector})  # type: ignore[attr-defined,misc]
+        return self
+
+    def device_scale_factor(self, factor: float) -> Self:
+        """
+        Sets the image pixels per CSS pixel, so `2` doubles the resolution.
+        """
+        self._form_data.update({"deviceScaleFactor": str(factor)})  # type: ignore[attr-defined,misc]
         return self
 
     def image_optimize(self, *, optimize_for_speed: bool) -> Self:
@@ -605,8 +659,13 @@ class EmulatedMediaFeaturesMixin:
     Override specific CSS media features (e.g., prefers-color-scheme).
     """
 
-    def emulated_media_features(self, features: list[dict[str, str]]) -> Self:
-        self._form_data.update({"emulatedMediaFeatures": json.dumps(features)})  # type: ignore[attr-defined,misc]
+    def emulated_media_features(self, features: Mapping[str, str]) -> Self:
+        """
+        Sets the CSS media features the page sees, such as `{"prefers-color-scheme": "dark"}`.
+
+        Gotenberg 9 takes a JSON object keyed by feature name.
+        """
+        self._form_data.update({"emulatedMediaFeatures": json.dumps(dict(features))})  # type: ignore[attr-defined,misc]
         return self
 
 
@@ -635,54 +694,24 @@ class IgnoreResourceDomainsMixin:
 
 class NetworkAlmostIdleMixin:
     """
-    https://gotenberg.dev/docs/convert-with-chromium/convert-url-to-pdf#performance-mode
-    Also skip the network 'almost idle' event for even faster rendering.
+    https://gotenberg.dev/docs/chromium/convert-html#wait-for-the-network
+    Controls whether Chromium waits for the network to go 'almost idle' before rendering.
     """
 
-    def skip_network_almost_idle(self, *, skip: bool) -> Self:
+    def skip_network_almost_idle_event(self, *, skip: bool) -> Self:
+        """
+        Sets the 'skipNetworkAlmostIdleEvent' property. Gotenberg 9 skips the event by default, `False` waits.
+        """
         self._form_data.update(bool_to_form("skipNetworkAlmostIdleEvent", skip))  # type: ignore[attr-defined,misc]
         return self
 
 
-class GenerateTaggedPdfMixin:
+class NativeTaggedPdfMixin:
     """
-    https://gotenberg.dev/docs/convert-with-chromium/convert-url-to-pdf#accessibility
-    Generate a tagged (structured) PDF for improved accessibility.
-    """
-
-    def generate_tagged_pdf(self, *, generate: bool) -> Self:
-        self._form_data.update(bool_to_form("generateTaggedPdf", generate))  # type: ignore[attr-defined,misc]
-        return self
-
-
-class ResetFormFieldsMixin:
-    """
-    https://gotenberg.dev/docs/convert-with-chromium/
-    Control form field reset behavior in PDF conversions.
+    https://gotenberg.dev/docs/chromium/convert-html#add-bookmarks-and-tags
+    Have Chromium write a tagged (structured) PDF for improved accessibility.
     """
 
-    def reset_form_fields_on_pdf_start(self, *, reset: bool) -> Self:
-        """
-        Resets form fields at the start of PDF rendering.
-
-        Args:
-            reset: True to reset form fields on PDF start, False otherwise.
-
-        Returns:
-            self: The current instance of the route, allowing for method chaining.
-        """
-        self._form_data.update(bool_to_form("resetFormFieldsOnPdfStart", reset))  # type: ignore[attr-defined,misc]
-        return self
-
-    def reset_form_fields_on_pdf_end(self, *, reset: bool) -> Self:
-        """
-        Resets form fields at the end of PDF rendering.
-
-        Args:
-            reset: True to reset form fields on PDF end, False otherwise.
-
-        Returns:
-            self: The current instance of the route, allowing for method chaining.
-        """
-        self._form_data.update(bool_to_form("resetFormFieldsOnPdfEnd", reset))  # type: ignore[attr-defined,misc]
+    def native_tagged_pdf(self, *, generate: bool) -> Self:
+        self._form_data.update(bool_to_form("nativeTaggedPdf", generate))  # type: ignore[attr-defined,misc]
         return self

@@ -78,6 +78,17 @@ class TestConvertChromiumScreenshotFromUrl:
         assert "Content-Type" in resp.headers
         assert resp.headers["Content-Type"] == "image/png"
 
+    def test_screenshot_selector_and_scale_factor(
+        self,
+        sync_client: GotenbergClient,
+        webserver_docker_internal_url: str,
+    ):
+        route = sync_client.chromium.screenshot_url()
+        resp = route.url(webserver_docker_internal_url).selector("body").device_scale_factor(2).run_with_retry()
+
+        assert resp.status_code == HTTPStatus.OK
+        assert resp.headers["Content-Type"] == "image/png"
+
     def test_screenshot_optimize_speed(self, sync_client: GotenbergClient, webserver_docker_internal_url: str):
         route = sync_client.chromium.screenshot_url()
         resp = route.url(webserver_docker_internal_url).image_optimize_for_speed().run_with_retry()

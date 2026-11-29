@@ -83,15 +83,17 @@ Three screenshot routes are available, each corresponding to a different input s
 
 #### Common Settings
 
-| Gotenberg Option | Route Configuration                                                                     | Python Type                      | Notes                           |
-| ---------------- | --------------------------------------------------------------------------------------- | -------------------------------- | ------------------------------- |
-| width            | `.width()`                                                                              | `int`                            |                                 |
-| height           | `.height()`                                                                             | `int`                            |                                 |
-| clip             | `.clip()` or `.clip_to_dimensions()` or `.no_clip_to_dimensions()`                      | `bool`                           |                                 |
-| format           | `.output_format()`                                                                      | `Literal["png", "jpeg", "webp"]` | defaults to `"png"`             |
-| quality          | `.quality()`                                                                            | `int`, between 0 and 100         | out-of-range values are clamped |
-| omitBackground   | `.omit_background()` or `.hide_background()` or `.show_background()`                    | `bool`                           |                                 |
-| optimizeForSpeed | `.image_optimize()` or `.image_optimize_for_speed()` or `.image_optimize_for_quality()` | `bool`                           |                                 |
+| Gotenberg Option  | Route Configuration                                                                     | Python Type                      | Notes                               |
+| ----------------- | --------------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------- |
+| width             | `.width()`                                                                              | `int`                            |                                     |
+| height            | `.height()`                                                                             | `int`                            |                                     |
+| clip              | `.clip()` or `.clip_to_dimensions()` or `.no_clip_to_dimensions()`                      | `bool`                           |                                     |
+| format            | `.output_format()`                                                                      | `Literal["png", "jpeg", "webp"]` | defaults to `"png"`                 |
+| quality           | `.quality()`                                                                            | `int`, between 1 and 100         | out-of-range values are clamped     |
+| selector          | `.selector()`                                                                           | `str`                            | captures the first matching element |
+| deviceScaleFactor | `.device_scale_factor()`                                                                | `int \| float`                   | `2` doubles the resolution          |
+| omitBackground    | `.omit_background()` or `.hide_background()` or `.show_background()`                    | `bool`                           |                                     |
+| optimizeForSpeed  | `.image_optimize()` or `.image_optimize_for_speed()` or `.image_optimize_for_quality()` | `bool`                           |                                     |
 
 This route also supports other Chromium options:
 
@@ -104,6 +106,7 @@ This route also supports other Chromium options:
 - [Invalid HTTP Status Codes](#http-status-codes)
 - [Resource Status Codes](#resource-status-codes)
 - [Console Exceptions](#console-exceptions)
+- [Network Errors](#network-errors)
 - [Performance Mode](#performance-mode)
 
 ### Chromium Common Options
@@ -112,18 +115,20 @@ This route also supports other Chromium options:
 
 [Gotenberg Documentation Link](https://gotenberg.dev/docs/routes#page-properties-chromium)
 
-| Gotenberg Option                                                                                | Route Configuration                                                       | Python Type                   | Notes        |
-| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------- | ------------ |
-| `singlePage`                                                                                    | `.single_page()`                                                          | `bool`                        | keyword only |
-| <ul><li>`paperWidth`</li><li>`paperHeight`</li></ul>                                            | `.size()`                                                                 | `PageSize`                    |              |
-| <ul><li>`marginTop`</li><li>`marginBottom`</li><li>`marginLeft`</li><li>`marginRight`</li></ul> | `.margins()`                                                              | `PageMarginsType`             |              |
-| `preferCssPageSize`                                                                             | <ul><li>`.prefer_css_page_size()`<li>`.prefer_set_page_size()`</li></ul>  | N/A                           |              |
-| `printBackground`                                                                               | <ul><li>`.background_graphics()`<li>`.no_background_graphics()`</li></ul> | N/A                           |              |
-| `omitBackground`                                                                                | <ul><li>`.hide_background()`<li>`.show_background()`</li></ul>            | N/A                           |              |
-| `landscape`                                                                                     | `.orient()`                                                               | `PageOrientation`             |              |
-| `scale`                                                                                         | `.scale()`                                                                | <code>int &#124; float</code> |              |
-| `nativePageRanges`                                                                              | `.page_ranges()`                                                          | `str`                         |              |
-| `generateDocumentOutline`                                                                       | `.generate_document_outline()`                                            | `bool`                        | keyword only |
+| Gotenberg Option                                                                                | Route Configuration                                                       | Python Type                   | Notes                                                                                      |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------ |
+| `singlePage`                                                                                    | `.single_page()`                                                          | `bool`                        | keyword only                                                                               |
+| <ul><li>`paperWidth`</li><li>`paperHeight`</li></ul>                                            | `.size()`                                                                 | `PageSize`                    |                                                                                            |
+| <ul><li>`marginTop`</li><li>`marginBottom`</li><li>`marginLeft`</li><li>`marginRight`</li></ul> | `.margins()`                                                              | `PageMarginsType`             |                                                                                            |
+| `preferCssPageSize`                                                                             | <ul><li>`.prefer_css_page_size()`<li>`.prefer_set_page_size()`</li></ul>  | N/A                           |                                                                                            |
+| `printBackground`                                                                               | <ul><li>`.background_graphics()`<li>`.no_background_graphics()`</li></ul> | N/A                           |                                                                                            |
+| `omitBackground`                                                                                | <ul><li>`.hide_background()`<li>`.show_background()`</li></ul>            | N/A                           |                                                                                            |
+| `landscape`                                                                                     | `.orient()`                                                               | `PageOrientation`             |                                                                                            |
+| `scale`                                                                                         | `.scale()`                                                                | <code>int &#124; float</code> |                                                                                            |
+| `paperSize`                                                                                     | `.paper_size()`                                                           | `PaperSize`                   | `A3`, `A4`, `A5`, `B4`, `B5`, `Letter`, `Legal` or `Tabloid`; `.size()` overrides one side |
+| `nativePages`                                                                                   | `.native_pages()`                                                         | `str`                         | e.g. `"1-5,8,11-13"`                                                                       |
+| `nativeBookmarks`                                                                               | `.native_bookmarks(*, generate)`                                          | `bool`                        | keyword only; builds bookmarks from the headings and implies a tagged PDF                  |
+| `nativeTaggedPdf`                                                                               | `.native_tagged_pdf(*, generate)`                                         | `bool`                        | keyword only                                                                               |
 
 #### Header & Footer
 
@@ -140,10 +145,11 @@ This route also supports other Chromium options:
 
 [Gotenberg Documentation Link](https://gotenberg.dev/docs/routes#wait-before-rendering-chromium)
 
-| Gotenberg Option    | Route Configuration    | Python Type                                    | Notes                                          |
-| ------------------- | ---------------------- | ---------------------------------------------- | ---------------------------------------------- |
-| `waitDelay`         | `.render_wait()`       | <code>int &#124; float &#124; timedelta</code> | Raises `NegativeWaitDurationError` if negative |
-| `waitForExpression` | `.render_expression()` | `str`                                          |                                                |
+| Gotenberg Option      | Route Configuration         | Python Type                                    | Notes                                          |
+| --------------------- | --------------------------- | ---------------------------------------------- | ---------------------------------------------- |
+| `waitDelay`           | `.render_wait()`            | <code>int &#124; float &#124; timedelta</code> | Raises `NegativeWaitDurationError` if negative |
+| `waitForExpression`   | `.render_expression()`      | `str`                                          |                                                |
+| `waitForWindowStatus` | `.wait_for_window_status()` | `str`                                          | Waits until `window.status` equals the value   |
 
 #### Emulated Media Type
 
@@ -190,9 +196,10 @@ This route also supports other Chromium options:
 
 [Gotenberg Documentation Link](https://gotenberg.dev/docs/routes#console-exceptions-chromium)
 
-| Gotenberg Option          | Route Configuration                                                       | Python Type | Notes |
-| ------------------------- | ------------------------------------------------------------------------- | ----------- | ----- |
-| `failOnConsoleExceptions` | <ul><li>`.fail_on_exceptions()`<li>`.dont_fail_on_exceptions()`</li></ul> | N/A         |       |
+| Gotenberg Option            | Route Configuration                                                       | Python Type                                                               | Notes                |
+| --------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------- |
+| `failOnConsoleExceptions`   | <ul><li>`.fail_on_exceptions()`<li>`.dont_fail_on_exceptions()`</li></ul> | N/A                                                                       |                      |
+| `failOnConsoleMessageTypes` | `.fail_on_console_message_types()`                                        | `Iterable[Literal["log", "debug", "info", "warning", "error", "assert"]]` | JSON encoded for you |
 
 #### Performance Mode
 
@@ -201,7 +208,7 @@ This route also supports other Chromium options:
 | Gotenberg Option             | Route Configuration                                               | Python Type | Notes        |
 | ---------------------------- | ----------------------------------------------------------------- | ----------- | ------------ |
 | `skipNetworkIdleEvent`       | <ul><li>`.skip_network_idle()`<li>`.use_network_idle()`</li></ul> | N/A         |              |
-| `skipNetworkAlmostIdleEvent` | `.skip_network_almost_idle(*, skip)`                              | `bool`      | keyword only |
+| `skipNetworkAlmostIdleEvent` | `.skip_network_almost_idle_event(*, skip)`                        | `bool`      | keyword only |
 
 #### JavaScript Timing
 
@@ -215,9 +222,9 @@ This route also supports other Chromium options:
 
 [Gotenberg Documentation](https://gotenberg.dev/docs/convert-with-chromium/convert-url-to-pdf#emulated-media-type)
 
-| Gotenberg Option        | Route Configuration          | Python Type            | Notes                                                      |
-| ----------------------- | ---------------------------- | ---------------------- | ---------------------------------------------------------- |
-| `emulatedMediaFeatures` | `.emulated_media_features()` | `list[dict[str, str]]` | e.g. `[{"name": "prefers-color-scheme", "value": "dark"}]` |
+| Gotenberg Option        | Route Configuration          | Python Type         | Notes                                   |
+| ----------------------- | ---------------------------- | ------------------- | --------------------------------------- |
+| `emulatedMediaFeatures` | `.emulated_media_features()` | `Mapping[str, str]` | e.g. `{"prefers-color-scheme": "dark"}` |
 
 #### Resource Status Codes
 
@@ -228,81 +235,42 @@ This route also supports other Chromium options:
 | `failOnResourceHttpStatusCodes`   | `.fail_on_resource_status_codes()`  | `Iterable[HTTPStatus]` |       |
 | `ignoreResourceHttpStatusDomains` | `.ignore_resource_status_domains()` | `list[str]`            |       |
 
-#### Accessibility (PDF routes only)
+#### Stages
 
-[Gotenberg Documentation](https://gotenberg.dev/docs/convert-with-chromium/convert-url-to-pdf#accessibility)
+[Gotenberg Documentation](https://gotenberg.dev/docs/chromium/convert-html#add-stages)
 
-| Gotenberg Option    | Route Configuration                 | Python Type | Notes                         |
-| ------------------- | ----------------------------------- | ----------- | ----------------------------- |
-| `generateTaggedPdf` | `.generate_tagged_pdf(*, generate)` | `bool`      | keyword only; PDF routes only |
+The three conversion routes run stages on the PDF Chromium prints, in the order they were added. Every PDF/A, PDF/UA, metadata, stamp, encrypt, split, flatten, rotate, embed and optimize operation is a stage. The screenshot routes take no stages.
 
-#### Split
-
-[Gotenberg Documentation Link](https://gotenberg.dev/docs/routes#split-chromium)
-
-| Gotenberg Option | Route Configuration | Python Type                     | Notes        |
-| ---------------- | ------------------- | ------------------------------- | ------------ |
-| `splitMode`      | `.split_mode()`     | `Literal["pages", "intervals"]` |              |
-| `splitSpan`      | `.split_span()`     | `str`                           |              |
-| `splitUnify`     | `.split_unify()`    | `bool`                          | keyword only |
-
-#### PDF/A & PDF/UA
-
-| Gotenberg Option | Route Configuration                                                             | Python Type  | Notes |
-| ---------------- | ------------------------------------------------------------------------------- | ------------ | ----- |
-| `pdfa`           | `.pdf_format()`                                                                 | `PdfAFormat` |       |
-| `pdfua`          | <ul><li>`.enable_universal_access()`<li>`.disable_universal_access()`</li></ul> | N/A          |       |
-
-#### PDF Metadata Support
-
-[Gotenberg Documentation](https://gotenberg.dev/docs/routes#metadata-chromium)
-
-Add metadata to your PDFs:
+| Route Method    | Python Type       | Notes                            |
+| --------------- | ----------------- | -------------------------------- |
+| `.add_stage()`  | `Stage`           | Appends one stage                |
+| `.add_stages()` | `Iterable[Stage]` | Appends several stages, in order |
 
 ```python
 from gotenberg_client import GotenbergClient
-from datetime import datetime
+from gotenberg_client.options import PdfAFormat
+from gotenberg_client.stages import Remediate
+from gotenberg_client.stages import SetMetadata
 from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
     route = client.chromium.html_to_pdf()
     response = (
         route.index(Path("my-index.html"))
-        .metadata(
-            title="My Document",
-            author="John Doe",
-            creation_date=datetime.now(),
-            keywords=["sample", "document"],
-            subject="Sample PDF Generation",
-        )
+        .add_stage(SetMetadata(title="My Document", author="John Doe"))
+        .add_stage(Remediate(PdfAFormat.A2b))
         .run()
     )
 ```
 
-Supported metadata fields:
+A route that sends stages always sends `multipart/form-data`, even when it uploads no file, as the URL route does.
 
-- `title`: Document title
-- `author`: Document author
-- `subject`: Document subject
-- `keywords`: List of keywords (no commas in individual keywords)
-- `creator`: Creating application
-- `creation_date`: Creation datetime
-- `modification_date`: Last modification datetime
-- `producer`: PDF producer
-- `trapped`: Trapping status (`bool`, or `TrappedStatus.TRUE` / `TrappedStatus.FALSE` / `TrappedStatus.UNKNOWN`)
-- `pdf_copyright`: Copyright information
-- `marked`: PDF marked status (`bool`)
-- `pdf_version`: PDF version number (1.0–2.0)
+#### Archives and Download From
 
-!!! note
-
-    Some fields cannot be set or will be overwritten, depending on Gotenberg and its utilized PDF engine
-
-#### Flatten, Optimize Images, Watermark, Stamp, Rotate, Encrypt, Embeds, Download From
-
-Chromium conversion routes also support flattening, image optimization, watermarking, stamping,
-rotation, encryption, file embedding, and URL-based input. See the [Global Options](#global-options)
-section for details.
+| Gotenberg Option | Route Configuration | Python Type             | Notes                                                                                     |
+| ---------------- | ------------------- | ----------------------- | ----------------------------------------------------------------------------------------- |
+| `archives`       | `.archives()`       | `list[Path]`            | ZIP files Gotenberg unpacks, each entry counting as an uploaded file; folders are dropped |
+| `downloadFrom`   | `.download_from()`  | `list[DownloadFromUrl]` | See [Download From](#download-from)                                                       |
 
 ## LibreOffice
 
@@ -952,16 +920,15 @@ with GotenbergClient("http://localhost:3000") as client:
 
 `DownloadFromUrl` fields:
 
-| Field                | Type                     | Notes                                            |
-| -------------------- | ------------------------ | ------------------------------------------------ |
-| `url`                | `str`                    | Required                                         |
-| `extra_http_headers` | `dict[str, str] \| None` | Additional request headers                       |
-| `embedded`           | `bool`                   | Embed the file in the request (default: `False`) |
-| `field`              | `str \| None`            | Override the form field name                     |
+| Field                | Type                     | Notes                        |
+| -------------------- | ------------------------ | ---------------------------- |
+| `url`                | `str`                    | Required                     |
+| `extra_http_headers` | `dict[str, str] \| None` | Additional request headers   |
+| `field`              | `str \| None`            | Override the form field name |
 
 ### Optimize Images
 
-Re-encodes the images of the resulting PDF as JPEG to reduce the file size. Supported by the Chromium (URL, HTML, Markdown), LibreOffice, Merge and Split routes. The [Optimize PDFs](#optimize-pdfs) route does the same for existing PDFs.
+Re-encodes the images of the resulting PDF as JPEG to reduce the file size. Supported by the LibreOffice, Merge and Split routes. Gotenberg 9 has no equivalent on the Chromium routes. The [Optimize PDFs](#optimize-pdfs) route does the same for existing PDFs.
 
 !!! note
 
@@ -982,7 +949,7 @@ route.index(Path("index.html")).optimize_images(quality=60).run()
 
 [Gotenberg Documentation](https://gotenberg.dev/docs/manipulate-pdfs/watermark-pdfs)
 
-Apply a watermark behind the content of each page. Available on Chromium, LibreOffice,
+Apply a watermark behind the content of each page. Available on LibreOffice,
 Merge, Split, Watermark, and Stamp routes. See also the standalone [Watermark PDFs](#watermark-pdfs) route.
 
 | Route Method              | Python Type             | Notes                                                                |
@@ -997,7 +964,7 @@ Merge, Split, Watermark, and Stamp routes. See also the standalone [Watermark PD
 
 [Gotenberg Documentation](https://gotenberg.dev/docs/manipulate-pdfs/stamp-pdfs)
 
-Apply a stamp on top of the content of each page. Available on Chromium, LibreOffice,
+Apply a stamp on top of the content of each page. Available on LibreOffice,
 Merge, Split, Watermark, and Stamp routes. Uses the same option types as Watermark. See also the standalone [Stamp PDFs](#stamp-pdfs) route.
 
 | Route Method          | Python Type             | Notes                                             |
@@ -1012,7 +979,7 @@ Merge, Split, Watermark, and Stamp routes. Uses the same option types as Waterma
 
 [Gotenberg Documentation](https://gotenberg.dev/docs/manipulate-pdfs/rotate-pdfs)
 
-Rotate PDF pages. Available on Chromium, LibreOffice, Merge, Split, Watermark, Stamp, and Rotate routes. See also the standalone [Rotate PDFs](#rotate-pdfs) route.
+Rotate PDF pages. Available on LibreOffice, Merge, Split, Watermark, Stamp, and Rotate routes. See also the standalone [Rotate PDFs](#rotate-pdfs) route.
 
 | Route Method | Python Type   | Notes                                         |
 | ------------ | ------------- | --------------------------------------------- |
@@ -1024,7 +991,7 @@ An optional `pages` string argument limits rotation to specific pages (e.g. `"1-
 
 [Gotenberg Documentation](https://gotenberg.dev/docs/manipulate-pdfs/encrypt-pdfs)
 
-Password-protect the output PDF. Available on Chromium, LibreOffice, Merge, Split, Watermark, Stamp, and Rotate routes. See also the standalone [Encrypt PDFs](#encrypt-pdfs) route.
+Password-protect the output PDF. Available on LibreOffice, Merge, Split, Watermark, Stamp, and Rotate routes. See also the standalone [Encrypt PDFs](#encrypt-pdfs) route.
 
 | Route Method        | Python Type | Notes                        |
 | ------------------- | ----------- | ---------------------------- |
@@ -1036,7 +1003,7 @@ Password-protect the output PDF. Available on Chromium, LibreOffice, Merge, Spli
 [Gotenberg Documentation](https://gotenberg.dev/docs/manipulate-pdfs/attachments)
 
 Attach external files as embedded attachments inside the PDF container. Available on
-Chromium, LibreOffice, Merge, Split, Watermark, and Stamp routes. See also the standalone [Embed Attachments](#embed-attachments) route.
+LibreOffice, Merge, Split, Watermark, and Stamp routes. See also the standalone [Embed Attachments](#embed-attachments) route.
 
 | Route Method     | Python Type  | Notes                                   |
 | ---------------- | ------------ | --------------------------------------- |

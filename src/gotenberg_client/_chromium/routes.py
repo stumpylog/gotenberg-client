@@ -7,19 +7,20 @@ from typing import Final
 
 from gotenberg_client._base import AsyncBaseRoute
 from gotenberg_client._base import SyncBaseRoute
+from gotenberg_client._base.routes import StagesMixin
 from gotenberg_client._chromium.mixins import ConsoleExceptionMixin
 from gotenberg_client._chromium.mixins import CookiesMixin
 from gotenberg_client._chromium.mixins import CssPageSizeMixin
 from gotenberg_client._chromium.mixins import CustomHTTPHeaderMixin
-from gotenberg_client._chromium.mixins import DocumentOutlineMixin
 from gotenberg_client._chromium.mixins import EmulatedMediaFeaturesMixin
 from gotenberg_client._chromium.mixins import EmulatedMediaMixin
-from gotenberg_client._chromium.mixins import GenerateTaggedPdfMixin
 from gotenberg_client._chromium.mixins import HeaderFooterMixin
 from gotenberg_client._chromium.mixins import IgnoreResourceDomainsMixin
 from gotenberg_client._chromium.mixins import InvalidStatusCodesMixin
 from gotenberg_client._chromium.mixins import MarginMixin
-from gotenberg_client._chromium.mixins import NativePageRangeMixin
+from gotenberg_client._chromium.mixins import NativeBookmarksMixin
+from gotenberg_client._chromium.mixins import NativePagesMixin
+from gotenberg_client._chromium.mixins import NativeTaggedPdfMixin
 from gotenberg_client._chromium.mixins import NetworkAlmostIdleMixin
 from gotenberg_client._chromium.mixins import NetworkErrorsMixin
 from gotenberg_client._chromium.mixins import OmitBackgroundMixin
@@ -28,24 +29,15 @@ from gotenberg_client._chromium.mixins import PageSizeMixin
 from gotenberg_client._chromium.mixins import PerformanceModeMixin
 from gotenberg_client._chromium.mixins import PrintBackgroundMixin
 from gotenberg_client._chromium.mixins import RenderControlMixin
-from gotenberg_client._chromium.mixins import ResetFormFieldsMixin
 from gotenberg_client._chromium.mixins import ResourceStatusCodesMixin
 from gotenberg_client._chromium.mixins import ScaleMixin
 from gotenberg_client._chromium.mixins import ScreenShotSettingsMixin
 from gotenberg_client._chromium.mixins import SinglePageMixin
 from gotenberg_client._chromium.mixins import WaitForSelectorMixin
+from gotenberg_client._common import ArchivesMixin
 from gotenberg_client._common import DownloadFromMixin
-from gotenberg_client._common import EmbedsMixin
-from gotenberg_client._common import EncryptMixin
-from gotenberg_client._common import FlattenOptionMixin
-from gotenberg_client._common import MetadataMixin
-from gotenberg_client._common import OptimizeImagesMixin
-from gotenberg_client._common import PdfFormatMixin
-from gotenberg_client._common import PdfUniversalAccessMixin
-from gotenberg_client._common import RotateMixin
-from gotenberg_client._common import SplitModeMixin
-from gotenberg_client._common import StampMixin
-from gotenberg_client._common import WatermarkMixin
+from gotenberg_client._http_backends._protocols import AsyncClientProtocol
+from gotenberg_client._http_backends._protocols import SyncClientProtocol
 from gotenberg_client._typing_compat import Self
 from gotenberg_client._utils import ForceMultipartList
 
@@ -55,12 +47,13 @@ class _BaseChromiumConvertMixin(
     PageSizeMixin,
     MarginMixin,
     CssPageSizeMixin,
-    DocumentOutlineMixin,
+    NativeBookmarksMixin,
+    NativeTaggedPdfMixin,
     PrintBackgroundMixin,
     OmitBackgroundMixin,
     PageOrientMixin,
     ScaleMixin,
-    NativePageRangeMixin,
+    NativePagesMixin,
     HeaderFooterMixin,
     RenderControlMixin,
     WaitForSelectorMixin,
@@ -75,19 +68,7 @@ class _BaseChromiumConvertMixin(
     ConsoleExceptionMixin,
     PerformanceModeMixin,
     NetworkAlmostIdleMixin,
-    GenerateTaggedPdfMixin,
-    ResetFormFieldsMixin,
-    SplitModeMixin,
-    PdfFormatMixin,
-    PdfUniversalAccessMixin,
-    MetadataMixin,
-    WatermarkMixin,
-    StampMixin,
-    RotateMixin,
-    EncryptMixin,
-    EmbedsMixin,
-    FlattenOptionMixin,
-    OptimizeImagesMixin,
+    ArchivesMixin,
     DownloadFromMixin,
 ):
     """
@@ -100,7 +81,7 @@ class _BaseChromiumConvertMixin(
     Provides shared functionality for URL, HTML and Markdown PDF conversion routes:
       - Page layout control (size, margins, orientation)
       - Content rendering options (backgrounds, scaling)
-      - Document properties (outlines, metadata)
+      - Document structure (bookmarks, tags)
       - Browser emulation settings (headers, cookies)
       - Error handling (network errors, status codes)
 
@@ -266,7 +247,7 @@ class _BaseUrlToPdfChromiumConvertRoute(_BaseUrlFormMixin, _BaseChromiumConvertM
     ENDPOINT_URL: Final[str] = "/forms/chromium/convert/url"
 
 
-class SyncUrlToPdfRoute(_BaseUrlToPdfChromiumConvertRoute, SyncBaseRoute):
+class SyncUrlToPdfRoute(_BaseUrlToPdfChromiumConvertRoute, StagesMixin[SyncClientProtocol], SyncBaseRoute):
     """
     Synchronous route for converting URLs to PDFs using Chromium.
 
@@ -276,7 +257,7 @@ class SyncUrlToPdfRoute(_BaseUrlToPdfChromiumConvertRoute, SyncBaseRoute):
     """
 
 
-class AsyncUrlToPdfRoute(_BaseUrlToPdfChromiumConvertRoute, AsyncBaseRoute):
+class AsyncUrlToPdfRoute(_BaseUrlToPdfChromiumConvertRoute, StagesMixin[AsyncClientProtocol], AsyncBaseRoute):
     """
     Asynchronous route for converting URLs to PDFs using Chromium.
 
@@ -298,7 +279,7 @@ class _BaseHtmlToPdfRoute(_BaseIndexFilesMixin, _BaseChromiumConvertMixin):
     ENDPOINT_URL: Final[str] = "/forms/chromium/convert/html"
 
 
-class SyncHtmlToPdfRoute(_BaseHtmlToPdfRoute, _BaseChromiumConvertMixin, SyncBaseRoute):
+class SyncHtmlToPdfRoute(_BaseHtmlToPdfRoute, StagesMixin[SyncClientProtocol], SyncBaseRoute):
     """
     Synchronous route for converting HTML files to PDFs using Chromium.
 
@@ -308,7 +289,7 @@ class SyncHtmlToPdfRoute(_BaseHtmlToPdfRoute, _BaseChromiumConvertMixin, SyncBas
     """
 
 
-class AsyncHtmlToPdfRoute(_BaseHtmlToPdfRoute, _BaseChromiumConvertMixin, AsyncBaseRoute):
+class AsyncHtmlToPdfRoute(_BaseHtmlToPdfRoute, StagesMixin[AsyncClientProtocol], AsyncBaseRoute):
     """
     Asynchronous route for converting HTML files to PDFs using Chromium.
 
@@ -362,7 +343,7 @@ class _BaseMarkdownToPdfRoute(_BaseIndexFilesMixin, _BaseChromiumConvertMixin):
         return self
 
 
-class SyncMarkdownToPdfRoute(_BaseMarkdownToPdfRoute, SyncBaseRoute):
+class SyncMarkdownToPdfRoute(_BaseMarkdownToPdfRoute, StagesMixin[SyncClientProtocol], SyncBaseRoute):
     """
     Synchronous route for converting Markdown files to PDFs using Chromium.
 
@@ -372,7 +353,7 @@ class SyncMarkdownToPdfRoute(_BaseMarkdownToPdfRoute, SyncBaseRoute):
     """
 
 
-class AsyncMarkdownToPdfRoute(_BaseMarkdownToPdfRoute, AsyncBaseRoute):
+class AsyncMarkdownToPdfRoute(_BaseMarkdownToPdfRoute, StagesMixin[AsyncClientProtocol], AsyncBaseRoute):
     """
     Asynchronous route for converting Markdown files to PDFs using Chromium.
 
@@ -392,10 +373,12 @@ class _BaseScreenShotSettingsMixin(
     InvalidStatusCodesMixin,
     ResourceStatusCodesMixin,
     IgnoreResourceDomainsMixin,
+    NetworkErrorsMixin,
     ConsoleExceptionMixin,
     PerformanceModeMixin,
     NetworkAlmostIdleMixin,
     OmitBackgroundMixin,
+    ArchivesMixin,
     ScreenShotSettingsMixin,
 ):
     """
@@ -406,7 +389,7 @@ class _BaseScreenShotSettingsMixin(
     - Media emulation settings
     - Browser configuration (cookies, headers)
     - Error handling
-    - Screenshot options (format, quality, scale)
+    - Screenshot options (format, quality, selector, scale)
 
     See https://gotenberg.dev/docs/routes#screenshots-route
     """

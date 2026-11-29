@@ -12,6 +12,9 @@
 ::: gotenberg_client.options.PageSize
     handler: python
 
+::: gotenberg_client.options.PaperSize
+    handler: python
+
 ::: gotenberg_client.options.MeasurementUnitType
     handler: python
 
