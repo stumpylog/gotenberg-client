@@ -120,14 +120,22 @@ with GotenbergClient("http://localhost:3000") as client:
 
 ### PDF/A output format
 
+PDF/A, metadata and the other PDF operations are Gotenberg 9 stages that run on the PDF Chromium prints:
+
 ```python
 from gotenberg_client import GotenbergClient
 from gotenberg_client.options import PdfAFormat
+from gotenberg_client.stages import Remediate
 from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
     route = client.chromium.html_to_pdf()
-    response = route.index(Path("my-index.html")).resources(["image.png", "style.css"]).pdf_format(PdfAFormat.A2b).run()
+    response = (
+        route.index(Path("my-index.html"))
+        .resources([Path("image.png"), Path("style.css")])
+        .add_stage(Remediate(PdfAFormat.A2b))
+        .run()
+    )
     response.to_file(Path("my-index.pdf"))
 ```
 
@@ -135,18 +143,20 @@ with GotenbergClient("http://localhost:3000") as client:
 
 ```python
 from gotenberg_client import GotenbergClient
-from datetime import datetime
+from gotenberg_client.stages import SetMetadata
+from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
     route = client.chromium.html_to_pdf()
     response = (
-        route.index("my-index.html")
-        .metadata(
-            title="My Document",
-            author="John Doe",
-            subject="Example PDF",
-            keywords=["sample", "document", "test"],
-            creation_date=datetime.now(),
+        route.index(Path("my-index.html"))
+        .add_stage(
+            SetMetadata(
+                title="My Document",
+                author="John Doe",
+                subject="Example PDF",
+                keywords="sample, document, test",
+            ),
         )
         .run()
     )

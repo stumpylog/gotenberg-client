@@ -285,6 +285,28 @@ class PageOrientation(enum.Enum):
         return orientation_mapping[self]
 
 
+@enum.unique
+class PaperSize(StrEnum):
+    """
+    A named paper size for the Gotenberg 9 `paperSize` form field.
+
+    Chromium prints on Letter when no size is given. `paperWidth` and `paperHeight` (see `PageSize`)
+    override one side of the named size.
+    """
+
+    A3 = "A3"
+    A4 = "A4"
+    A5 = "A5"
+    B4 = "B4"
+    B5 = "B5"
+    Letter = "Letter"
+    Legal = "Legal"
+    Tabloid = "Tabloid"
+
+    def to_form(self) -> dict[str, str]:
+        return {"paperSize": self.value}
+
+
 @dataclasses.dataclass(slots=True)
 class PageSize:
     """
@@ -499,7 +521,6 @@ class PageLayout(enum.IntEnum):
 
 class _DownloadFromUrlDictRequired(TypedDict):
     url: str
-    embedded: bool
 
 
 class DownloadFromUrlDict(_DownloadFromUrlDictRequired, total=False):
@@ -520,18 +541,16 @@ class DownloadFromUrl:
             header with a ``filename`` parameter.
         extra_http_headers (dict[str, str] | None): Extra HTTP headers to send when fetching
             this URL.
-        embedded (bool): Whether to embed the file (legacy; prefer ``field``).
         field (str | None): Routes the downloaded file to a specific form field: ``"embedded"``,
-            ``"watermark"``, or ``"stamp"``. Takes precedence over ``embedded`` when set.
+            ``"watermark"``, or ``"stamp"``.
     """
 
     url: str
     extra_http_headers: dict[str, str] | None = None
-    embedded: bool = False
     field: str | None = None
 
     def asdict(self) -> DownloadFromUrlDict:
-        data: DownloadFromUrlDict = {"url": self.url, "embedded": self.embedded}
+        data: DownloadFromUrlDict = {"url": self.url}
         if self.extra_http_headers:
             data["extraHttpHeaders"] = self.extra_http_headers
         if self.field is not None:

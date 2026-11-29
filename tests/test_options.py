@@ -206,23 +206,21 @@ class TestCookieJar:
 class TestDownloadFromUrl:
     def test_url_only(self) -> None:
         result = DownloadFromUrl(url="https://example.com/file.pdf").asdict()
-        assert result == {"url": "https://example.com/file.pdf", "embedded": False}
+        assert result == {"url": "https://example.com/file.pdf"}
 
-    def test_embedded_true(self) -> None:
-        result = DownloadFromUrl(url="https://example.com/file.pdf", embedded=True).asdict()
-        assert result["embedded"] is True
+    def test_embedded_is_gone(self) -> None:
+        with pytest.raises(TypeError):
+            DownloadFromUrl(url="https://example.com/file.pdf", embedded=True)  # type: ignore[call-arg]
 
     def test_all_fields(self) -> None:
         headers = {"Authorization": "Bearer secret"}
         result = DownloadFromUrl(
             url="https://example.com/stamp.pdf",
             extra_http_headers=headers,
-            embedded=True,
             field="stamp",
         ).asdict()
         assert result == {
             "url": "https://example.com/stamp.pdf",
-            "embedded": True,
             "extraHttpHeaders": headers,
             "field": "stamp",
         }

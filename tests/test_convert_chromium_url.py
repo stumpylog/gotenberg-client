@@ -3,9 +3,11 @@
 # SPDX-License-Identifier: MPL-2.0
 import json
 from http import HTTPStatus
+from io import BytesIO
 from typing import Literal
 
 import pytest
+from pypdf import PdfReader
 from pytest_httpx import HTTPXMock
 
 from gotenberg_client import GotenbergClient
@@ -13,6 +15,7 @@ from gotenberg_client import NegativeWaitDurationError
 from gotenberg_client._chromium.routes import AsyncUrlToPdfRoute
 from gotenberg_client._chromium.routes import SyncUrlToPdfRoute
 from gotenberg_client.options import CookieJar
+from gotenberg_client.stages import SetMetadata
 from tests.utils import verify_basic_response_values_pdf
 from tests.utils import verify_stream_contains
 
@@ -32,6 +35,39 @@ class TestConvertChromiumUrl:
         verify_basic_response_values_pdf(
             await async_url_to_pdf_route.url(webserver_docker_internal_url).run_with_retry(),
         )
+
+    def test_stage_only_request_sync(
+        self,
+        sync_url_to_pdf_route: SyncUrlToPdfRoute,
+        webserver_docker_internal_url: str,
+    ):
+        # No file is uploaded, so the request only works when it is still sent as multipart
+        response = (
+            sync_url_to_pdf_route.url(webserver_docker_internal_url)
+            .add_stage(SetMetadata(title="Stage Only Title"))
+            .run_with_retry()
+        )
+
+        verify_basic_response_values_pdf(response)
+        with PdfReader(BytesIO(response.content)) as reader:
+            assert reader.metadata is not None
+            assert reader.metadata.title == "Stage Only Title"
+
+    async def test_stage_only_request_async(
+        self,
+        async_url_to_pdf_route: AsyncUrlToPdfRoute,
+        webserver_docker_internal_url: str,
+    ):
+        response = await (
+            async_url_to_pdf_route.url(webserver_docker_internal_url)
+            .add_stage(SetMetadata(title="Stage Only Title"))
+            .run_with_retry()
+        )
+
+        verify_basic_response_values_pdf(response)
+        with PdfReader(BytesIO(response.content)) as reader:
+            assert reader.metadata is not None
+            assert reader.metadata.title == "Stage Only Title"
 
     async def test_basic_convert_cookies(
         self,
@@ -179,7 +215,7 @@ class TestConvertChromiumUrlMocked:
             "1.5",
         )
 
-    def test_convert_page_ranges(
+    def test_convert_native_pages(
         self,
         mock_sync_client: GotenbergClient,
         webserver_docker_internal_url: str,
@@ -188,11 +224,11 @@ class TestConvertChromiumUrlMocked:
         httpx_mock.add_response(method="POST")
 
         route = mock_sync_client.chromium.url_to_pdf()
-        _ = route.url(webserver_docker_internal_url).page_ranges("1-5").run()
+        _ = route.url(webserver_docker_internal_url).native_pages("1-5").run()
 
         verify_stream_contains(
             httpx_mock.get_request(),
-            "nativePageRanges",
+            "nativePages",
             "1-5",
         )
 
@@ -276,17 +312,6 @@ class TestConvertChromiumUrlMocked:
             json.dumps(headers),
         )
 
-    def test_convert_url_flatten(
-        self,
-        mock_sync_client: GotenbergClient,
-        webserver_docker_internal_url: str,
-        httpx_mock: HTTPXMock,
-    ):
-        httpx_mock.add_response(method="POST")
-        route = mock_sync_client.chromium.url_to_pdf()
-        route.url(webserver_docker_internal_url).flatten(flatten=True).run()
-        verify_stream_contains(httpx_mock.get_request(), "flatten", "true")
-
     def test_wait_for_selector(
         self,
         mock_sync_client: GotenbergClient,
@@ -305,7 +330,7 @@ class TestConvertChromiumUrlMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        features = [{"name": "prefers-color-scheme", "value": "dark"}]
+        features = {"prefers-color-scheme": "dark"}
         route = mock_sync_client.chromium.url_to_pdf()
         route.url(webserver_docker_internal_url).emulated_media_features(features).run()
         verify_stream_contains(httpx_mock.get_request(), "emulatedMediaFeatures", "prefers-color-scheme")
@@ -331,28 +356,6 @@ class TestConvertChromiumUrlMocked:
         route = mock_sync_client.chromium.url_to_pdf()
         route.url(webserver_docker_internal_url).ignore_resource_status_domains(["cdn.example.com"]).run()
         verify_stream_contains(httpx_mock.get_request(), "ignoreResourceHttpStatusDomains", "cdn.example.com")
-
-    def test_skip_network_almost_idle_event(
-        self,
-        mock_sync_client: GotenbergClient,
-        webserver_docker_internal_url: str,
-        httpx_mock: HTTPXMock,
-    ):
-        httpx_mock.add_response(method="POST")
-        route = mock_sync_client.chromium.url_to_pdf()
-        route.url(webserver_docker_internal_url).skip_network_almost_idle(skip=True).run()
-        verify_stream_contains(httpx_mock.get_request(), "skipNetworkAlmostIdleEvent", "true")
-
-    def test_generate_tagged_pdf(
-        self,
-        mock_sync_client: GotenbergClient,
-        webserver_docker_internal_url: str,
-        httpx_mock: HTTPXMock,
-    ):
-        httpx_mock.add_response(method="POST")
-        route = mock_sync_client.chromium.url_to_pdf()
-        route.url(webserver_docker_internal_url).generate_tagged_pdf(generate=True).run()
-        verify_stream_contains(httpx_mock.get_request(), "generateTaggedPdf", "true")
 
     def test_string_header(
         self,
