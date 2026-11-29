@@ -29,6 +29,9 @@ from gotenberg_client._utils import guess_mime_type
 from gotenberg_client.responses import GotenbergResponse
 from gotenberg_client.stages._protocol import Stage
 
+_WEBHOOK_URL_HEADER = "Gotenberg-Webhook-Url"
+_WEBHOOK_EVENTS_URL_HEADER = "Gotenberg-Webhook-Events-Url"
+
 
 class BaseRoute(ABC, Generic[ClientT]):
     """
@@ -73,6 +76,30 @@ class BaseRoute(ABC, Generic[ClientT]):
         self._archive_files: list[Path] = []
         # Any header that will also be sent
         self._headers: dict[str, str] = {}
+
+    def _require_webhook_pair(self) -> None:
+        """
+        Raise `ValueError` if only one of the two webhook URL headers is set, which Gotenberg answers with a 400.
+
+        The headers can come from the client or from the route. This runs at the top of `_post_data` and of
+        `_post_data_with_retry`, ahead of the retry loop, whose catch-all would swallow an error raised inside it,
+        and so before any request is sent.
+        """
+        names = {name.lower() for name in self._client.headers} | {name.lower() for name in self._headers}
+        has_url = _WEBHOOK_URL_HEADER.lower() in names
+        has_events = _WEBHOOK_EVENTS_URL_HEADER.lower() in names
+        if has_url and not has_events:
+            msg = (
+                f"The {_WEBHOOK_EVENTS_URL_HEADER!r} header is required with {_WEBHOOK_URL_HEADER!r}, "
+                "call `set_webhook_events_url` on the client"
+            )
+            raise ValueError(msg)
+        if has_events and not has_url:
+            msg = (
+                f"The {_WEBHOOK_URL_HEADER!r} header is required with {_WEBHOOK_EVENTS_URL_HEADER!r}, "
+                "call `add_webhook_url` on the client"
+            )
+            raise ValueError(msg)
 
     @abstractmethod
     def _post_data(self) -> ResponseProtocol | Coroutine[Any, Any, ResponseProtocol]:
@@ -418,6 +445,7 @@ class SyncBaseRoute(BaseRoute[SyncClientProtocol]):
         Raises:
             HttpStatusError: If the HTTP request returns an error status code.
         """
+        self._require_webhook_pair()
         with ExitStack() as stack:
             form_data, files = self._build_request(stack)
             resp = self._client.post(
@@ -457,6 +485,7 @@ class SyncBaseRoute(BaseRoute[SyncClientProtocol]):
             Only 5xx server errors will trigger retries; 4xx client errors will be raised immediately.
 
         """
+        self._require_webhook_pair()
         retry_time = initial_retry_wait
         current_retry_count = 0
 
@@ -558,6 +587,7 @@ class AsyncBaseRoute(BaseRoute[AsyncClientProtocol]):
         Raises:
             HttpStatusError: If the HTTP request returns an error status code.
         """
+        self._require_webhook_pair()
         with ExitStack() as stack:
             form_data, files = self._build_request(stack)
             resp = await self._client.post(
@@ -597,6 +627,7 @@ class AsyncBaseRoute(BaseRoute[AsyncClientProtocol]):
         Note:
             Only 5xx server errors will trigger retries; 4xx client errors will be raised immediately.
         """
+        self._require_webhook_pair()
         retry_time = initial_retry_wait
         current_retry_count = 0
 

@@ -192,7 +192,7 @@ from pathlib import Path
 
 with GotenbergClient("http://localhost:3000") as client:
     client.add_webhook_url("https://my-service.example.com/webhook/result")
-    client.add_error_webhook_url("https://my-service.example.com/webhook/error")
+    client.set_webhook_events_url("https://my-service.example.com/webhook/events")
     client.set_webhook_http_method("POST")  # "POST", "PATCH", or "PUT"
     client.set_webhook_extra_headers({"Authorization": "Bearer my-token"})
 
@@ -203,13 +203,14 @@ with GotenbergClient("http://localhost:3000") as client:
 
 Webhook configuration methods on the client:
 
-| Method                                  | Description                                                          |
-| --------------------------------------- | -------------------------------------------------------------------- |
-| `add_webhook_url(url)`                  | URL Gotenberg will POST the result to                                |
-| `add_error_webhook_url(url)`            | URL Gotenberg will POST errors to                                    |
-| `set_webhook_http_method(method)`       | HTTP method for the result webhook (`"POST"`, `"PATCH"`, or `"PUT"`) |
-| `set_error_webhook_http_method(method)` | HTTP method for the error webhook                                    |
-| `set_webhook_extra_headers(headers)`    | Additional headers to include in webhook requests (e.g. auth)        |
+| Method                               | Description                                                                                      |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `add_webhook_url(url)`               | URL Gotenberg will upload the result to                                                          |
+| `set_webhook_events_url(url)`        | URL Gotenberg will post `webhook.success` and `webhook.error` events to, required with the above |
+| `set_webhook_http_method(method)`    | HTTP method for the upload (`"POST"`, `"PATCH"`, or `"PUT"`)                                     |
+| `set_webhook_extra_headers(headers)` | Additional headers to include in webhook requests (e.g. auth)                                    |
+
+Gotenberg 9 requires the webhook URL and the events URL together. Sending one without the other raises `ValueError` before any request is made.
 
 ## Error handling
 
