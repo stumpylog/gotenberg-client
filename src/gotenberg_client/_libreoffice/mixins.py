@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: MPL-2.0
 
 import logging
+import re
 from typing import Final
 from typing import Literal
 
@@ -12,6 +13,10 @@ from gotenberg_client.options import InitialView
 from gotenberg_client.options import MagnificationOption
 from gotenberg_client.options import PageLayout
 from gotenberg_client.options import PageOrientation
+from gotenberg_client.options import PageSize
+from gotenberg_client.options import PaperSize
+from gotenberg_client.options import PdfAFormat
+from gotenberg_client.options import PdfUaFormat
 
 logger = logging.getLogger(__name__)
 
@@ -51,17 +56,47 @@ class LibreOfficePagePropertiesMixin:
         self._form_data.update(orient.to_form())  # type: ignore[attr-defined,misc]
         return self
 
-    def page_ranges(self, ranges: str) -> Self:
+    def paper_size(self, paper_size: PaperSize) -> Self:
         """
-        Specifies which pages to include in the conversion.
+        Sets the named paper size for every page.
+
+        Without it, each document keeps the page size it defines.
 
         Args:
-            ranges (str): Page range string (e.g., "1-5,8,11-13").
+            paper_size (PaperSize): A `PaperSize` member, such as `PaperSize.A4`.
 
         Returns:
             Self: This object for method chaining.
         """
-        self._form_data.update({"nativePageRanges": ranges})  # type: ignore[attr-defined,misc]
+        self._form_data.update(paper_size.to_form())  # type: ignore[attr-defined,misc]
+        return self
+
+    def size(self, size: PageSize) -> Self:
+        """
+        Sets a custom page width and height for every page.
+
+        Each overrides one side of the `paper_size`. Without a `paper_size`, set both the width and the height.
+
+        Args:
+            size (PageSize): The width and height, with units.
+
+        Returns:
+            Self: This object for method chaining.
+        """
+        self._form_data.update(size.to_form())  # type: ignore[attr-defined,misc]
+        return self
+
+    def native_pages(self, pages: str) -> Self:
+        """
+        Specifies which pages LibreOffice exports, in LibreOffice's syntax.
+
+        Args:
+            pages (str): Page range string (e.g., "1-5,8,11-13").
+
+        Returns:
+            Self: This object for method chaining.
+        """
+        self._form_data.update({"nativePages": pages})  # type: ignore[attr-defined,misc]
         return self
 
     def update_indexes(self, *, update_indexes: bool = False) -> Self:
@@ -103,17 +138,30 @@ class LibreOfficePagePropertiesMixin:
         self._form_data.update(bool_to_form("allowDuplicateFieldNames", allow_duplicate_form_fields))  # type: ignore[attr-defined,misc]
         return self
 
-    def export_bookmarks(self, *, export_bookmarks: bool = False) -> Self:
+    def native_bookmarks(self, *, generate: bool) -> Self:
         """
-        Controls whether bookmarks should be exported.
+        Controls whether LibreOffice exports the document's bookmarks, built from its headings.
 
         Args:
-            export_bookmarks (bool): Whether to export bookmarks.
+            generate (bool): Whether to export bookmarks.
 
         Returns:
             Self: This object for method chaining.
         """
-        self._form_data.update(bool_to_form("exportBookmarks", export_bookmarks))  # type: ignore[attr-defined,misc]
+        self._form_data.update(bool_to_form("nativeBookmarks", generate))  # type: ignore[attr-defined,misc]
+        return self
+
+    def native_tagged_pdf(self, *, generate: bool) -> Self:
+        """
+        Controls whether LibreOffice writes a tagged PDF, without declaring PDF/UA.
+
+        Args:
+            generate (bool): Whether to write a tagged PDF.
+
+        Returns:
+            Self: This object for method chaining.
+        """
+        self._form_data.update(bool_to_form("nativeTaggedPdf", generate))  # type: ignore[attr-defined,misc]
         return self
 
     def export_bookmarks_to_pdf_destination(self, *, export_bookmarks_to_pdf_destination: bool = False) -> Self:
@@ -247,17 +295,17 @@ class LibreOfficePagePropertiesMixin:
         self._form_data.update(bool_to_form("addOriginalDocumentAsStream", add_original_document_as_stream))  # type: ignore[attr-defined,misc]
         return self
 
-    def single_page_sheets(self, *, single_page_sheets: bool = False) -> Self:
+    def single_page(self, *, use_single_page: bool) -> Self:
         """
-        Controls whether sheets should be converted as single pages.
+        Controls whether each sheet of a spreadsheet is put on one page.
 
         Args:
-            single_page_sheets (bool): Whether each sheet becomes a single page.
+            use_single_page (bool): Whether each sheet becomes a single page.
 
         Returns:
             Self: This object for method chaining.
         """
-        self._form_data.update(bool_to_form("singlePageSheets", single_page_sheets))  # type: ignore[attr-defined,misc]
+        self._form_data.update(bool_to_form("singlePage", use_single_page))  # type: ignore[attr-defined,misc]
         return self
 
     def export_placeholders(self, *, export_placeholders: bool = False) -> Self:
@@ -268,38 +316,116 @@ class LibreOfficePagePropertiesMixin:
         return self
 
 
-class LibreOfficeNativeWatermarkMixin:
+class LibreOfficeNativePdfMixin:
     """
-    LibreOffice-native watermark fields that use LibreOffice's own watermarking engine
-    (as opposed to the pdfcpu/pdftk-based watermark from WatermarkMixin).
-    See https://gotenberg.dev/docs/convert-with-libreoffice/convert-to-pdf
+    PDF/A and PDF/UA written by LibreOffice itself.
+
+    The `remediate` stage reaches every other level, after the conversion.
+    See https://gotenberg.dev/docs/libreoffice/convert#make-it-archival
     """
 
+    _NATIVE_PDFA: Final[frozenset[PdfAFormat]] = frozenset(
+        {PdfAFormat.A1b, PdfAFormat.A2b, PdfAFormat.A3b, PdfAFormat.A4},
+    )
+
+    def native_pdfa(self, pdfa: PdfAFormat) -> Self:
+        """
+        Has LibreOffice export PDF/A.
+
+        Args:
+            pdfa (PdfAFormat): One of PDF/A-1b, PDF/A-2b, PDF/A-3b or PDF/A-4.
+
+        Returns:
+            Self: This object for method chaining.
+
+        Raises:
+            ValueError: For any other PDF/A level. Use the `Remediate` stage for those.
+        """
+        if pdfa not in self._NATIVE_PDFA:
+            supported = ", ".join(str(x) for x in PdfAFormat if x in self._NATIVE_PDFA)
+            msg = (
+                f"LibreOffice exports only {supported} itself, not {pdfa.value}. "
+                "Add a Remediate stage to reach the other PDF/A levels."
+            )
+            raise ValueError(msg)
+        self._form_data.update({"nativePdfa": pdfa.value})  # type: ignore[attr-defined,misc]
+        return self
+
+    def native_pdfua(self, pdfua: PdfUaFormat) -> Self:
+        """
+        Has LibreOffice export PDF/UA.
+
+        With `native_pdfa`, the document needs a title (add a `SetMetadata` stage), and PDF/A-4 answers 400.
+
+        Args:
+            pdfua (PdfUaFormat): `PdfUaFormat.UA1`.
+
+        Returns:
+            Self: This object for method chaining.
+
+        Raises:
+            ValueError: For PDF/UA-2. Use the `Remediate` stage for that.
+        """
+        if pdfua is not PdfUaFormat.UA1:
+            msg = f"LibreOffice exports only {PdfUaFormat.UA1!s} itself, not {pdfua!s}. Add a Remediate stage."
+            raise ValueError(msg)
+        self._form_data.update({"nativePdfua": pdfua.value})  # type: ignore[attr-defined,misc]
+        return self
+
+
+class LibreOfficeNativeWatermarkMixin:
+    """
+    LibreOffice-native watermark fields that use LibreOffice's own watermarking engine.
+
+    The `StampText` stage does the same job on the PDF afterwards, the same way for every route.
+    See https://gotenberg.dev/docs/libreoffice/convert#native-fields-or-stages
+    """
+
+    _HEX_COLOR: Final[re.Pattern[str]] = re.compile(r"#[0-9a-fA-F]{6}")
+
     def native_watermark_text(self, text: str) -> Self:
-        """Center watermark text rendered by LibreOffice."""
+        """Center watermark text rendered by LibreOffice. Set it or the tiled text, not both."""
         self._form_data.update({"nativeWatermarkText": text})  # type: ignore[attr-defined,misc]
         return self
 
-    def native_watermark_color(self, color: int) -> Self:
-        """RGB color as integer (e.g., 0x808080 for grey)."""
-        self._form_data.update({"nativeWatermarkColor": str(color)})  # type: ignore[attr-defined,misc]
+    def native_watermark_color(self, color: str) -> Self:
+        """
+        The watermark text color.
+
+        Args:
+            color (str): The color as `#rrggbb`, for example `#808080`.
+
+        Raises:
+            ValueError: If the color is not a `#rrggbb` string.
+        """
+        if self._HEX_COLOR.fullmatch(color) is None:
+            msg = f"native watermark color must be a #rrggbb string, got {color!r}"
+            raise ValueError(msg)
+        self._form_data.update({"nativeWatermarkColor": color})  # type: ignore[attr-defined,misc]
         return self
 
-    def native_watermark_font_height(self, height: int) -> Self:
-        self._form_data.update({"nativeWatermarkFontHeight": str(height)})  # type: ignore[attr-defined,misc]
+    def native_watermark_font_size(self, size: int) -> Self:
+        """The watermark font size in points. Without it, the text spans the page."""
+        self._form_data.update({"nativeWatermarkFontSize": str(size)})  # type: ignore[attr-defined,misc]
         return self
 
-    def native_watermark_rotate_angle(self, angle: int) -> Self:
-        """Rotation in tenths of a degree (e.g., 450 = 45.0°)."""
-        self._form_data.update({"nativeWatermarkRotateAngle": str(angle)})  # type: ignore[attr-defined,misc]
+    def native_watermark_rotation(self, degrees: float) -> Self:
+        """The watermark angle in degrees, counter-clockwise: 0 draws the text across the page."""
+        self._form_data.update({"nativeWatermarkRotation": str(degrees)})  # type: ignore[attr-defined,misc]
         return self
 
-    def native_watermark_font_name(self, font_name: str) -> Self:
-        self._form_data.update({"nativeWatermarkFontName": font_name})  # type: ignore[attr-defined,misc]
+    def native_watermark_font(self, font: str) -> Self:
+        """The watermark font name."""
+        self._form_data.update({"nativeWatermarkFont": font})  # type: ignore[attr-defined,misc]
         return self
 
     def native_tiled_watermark_text(self, text: str) -> Self:
-        """Tiled watermark text repeated across the page."""
+        """
+        Tiled watermark text repeated across the page.
+
+        Set it or `native_watermark_text`, not both. The size, color, font and rotation apply to
+        `native_watermark_text` only.
+        """
         self._form_data.update({"nativeTiledWatermarkText": text})  # type: ignore[attr-defined,misc]
         return self
 
@@ -310,26 +436,26 @@ class LibreOfficeCompressOptionsMixin:
 
     Controls lossless compression, quality levels, and resolution settings.
 
-    See https://gotenberg.dev/docs/routes#compress-libreoffice
+    See https://gotenberg.dev/docs/libreoffice/convert
     """
 
     _QUALITY_MAX: Final[int] = 100
     _QUALITY_MIN: Final[int] = 1
 
-    def lossless_image_compression(self, *, lossless_image_compression: bool = False) -> Self:
+    def native_lossless_image_compression(self, *, lossless: bool) -> Self:
         """
-        Controls whether to use lossless image compression.
+        Controls whether LibreOffice compresses images losslessly instead of as JPEG.
 
         Args:
-            lossless_image_compression (bool): Whether to use lossless compression.
+            lossless (bool): Whether to use lossless compression.
 
         Returns:
             Self: This object for method chaining.
         """
-        self._form_data.update(bool_to_form("losslessImageCompression", lossless_image_compression))  # type: ignore[attr-defined,misc]
+        self._form_data.update(bool_to_form("nativeLosslessImageCompression", lossless))  # type: ignore[attr-defined,misc]
         return self
 
-    def quality(self, quality: int) -> Self:
+    def native_quality(self, quality: int) -> Self:
         """
         Sets the image quality level for compression.
 
@@ -350,23 +476,23 @@ class LibreOfficeCompressOptionsMixin:
             logger.warning(f"quality {quality} is below {self._QUALITY_MIN}, resetting to {self._QUALITY_MIN}")
             quality = self._QUALITY_MIN
 
-        self._form_data.update({"quality": str(quality)})  # type: ignore[attr-defined,misc]
+        self._form_data.update({"nativeQuality": str(quality)})  # type: ignore[attr-defined,misc]
         return self
 
-    def reduce_image_resolution(self, *, reduce_image_resolution: bool = False) -> Self:
+    def native_reduce_image_resolution(self, *, reduce: bool) -> Self:
         """
-        Controls whether image resolution should be reduced.
+        Controls whether LibreOffice downsamples images to the maximum image resolution.
 
         Args:
-            reduce_image_resolution (bool): Whether to reduce image resolution.
+            reduce (bool): Whether to reduce image resolution.
 
         Returns:
             Self: This object for method chaining.
         """
-        self._form_data.update(bool_to_form("reduceImageResolution", reduce_image_resolution))  # type: ignore[attr-defined,misc]
+        self._form_data.update(bool_to_form("nativeReduceImageResolution", reduce))  # type: ignore[attr-defined,misc]
         return self
 
-    def max_image_resolution(self, max_resolution: Literal[75, 150, 300, 600, 1200]) -> Self:
+    def native_max_image_resolution(self, max_resolution: Literal[75, 150, 300, 600, 1200]) -> Self:
         """
         Sets the maximum image resolution.
 
@@ -376,7 +502,7 @@ class LibreOfficeCompressOptionsMixin:
         Returns:
             Self: This object for method chaining.
         """
-        self._form_data.update({"maxImageResolution": str(max_resolution)})  # type: ignore[attr-defined,misc]
+        self._form_data.update({"nativeMaxImageResolution": str(max_resolution)})  # type: ignore[attr-defined,misc]
         return self
 
 
@@ -387,8 +513,8 @@ class LibreOfficeViewerPreferencesMixin:
     """
 
     def initial_view(self, view: InitialView) -> Self:
-        """Set which panel is open in the PDF viewer (none, outline, or thumbnails)."""
-        self._form_data.update({"initialView": str(int(view))})  # type: ignore[attr-defined,misc]
+        """Set which side panel the PDF viewer opens (default, outline, or thumbnails)."""
+        self._form_data.update({"initialView": view.value})  # type: ignore[attr-defined,misc]
         return self
 
     def initial_page(self, page: int) -> Self:
@@ -396,8 +522,8 @@ class LibreOfficeViewerPreferencesMixin:
         return self
 
     def magnification(self, magnification: MagnificationOption) -> Self:
-        """Set the initial magnification/zoom level in the PDF viewer."""
-        self._form_data.update({"magnification": str(int(magnification))})  # type: ignore[attr-defined,misc]
+        """Set how the PDF viewer fits the page. With `MagnificationOption.ZOOM`, `zoom` gives the percent."""
+        self._form_data.update({"magnification": magnification.value})  # type: ignore[attr-defined,misc]
         return self
 
     def zoom(self, zoom_percent: int) -> Self:
@@ -406,11 +532,7 @@ class LibreOfficeViewerPreferencesMixin:
 
     def page_layout(self, layout: PageLayout) -> Self:
         """Set the page layout mode used by the PDF viewer."""
-        self._form_data.update({"pageLayout": str(int(layout))})  # type: ignore[attr-defined,misc]
-        return self
-
-    def first_page_on_left(self, *, first_page_on_left: bool) -> Self:
-        self._form_data.update(bool_to_form("firstPageOnLeft", first_page_on_left))  # type: ignore[attr-defined,misc]
+        self._form_data.update({"pageLayout": layout.value})  # type: ignore[attr-defined,misc]
         return self
 
     def resize_window_to_initial_page(self, *, resize: bool) -> Self:
@@ -448,47 +570,4 @@ class LibreOfficeViewerPreferencesMixin:
     def open_bookmark_levels(self, levels: int) -> Self:
         """Number of bookmark levels to open in the viewer (-1 = all)."""
         self._form_data.update({"openBookmarkLevels": str(levels)})  # type: ignore[attr-defined,misc]
-        return self
-
-
-class LibreOfficeMergeOptionMixin:
-    """
-    Provides document merging options for LibreOffice conversions.
-
-    Controls whether multiple documents should be merged into a single PDF.
-
-    See https://gotenberg.dev/docs/routes#merge-libreoffice
-    """
-
-    def merge(self, *, merge: bool) -> Self:
-        """
-        Controls whether multiple documents should be merged.
-
-        Args:
-            merge (bool): Whether to merge documents.
-
-        Returns:
-            Self: This object for method chaining.
-        """
-        self._form_data.update(bool_to_form("merge", merge))  # type: ignore[attr-defined,misc]
-        return self
-
-    def no_merge(self) -> Self:
-        """
-        Disables document merging.
-
-        Returns:
-            Self: This object for method chaining.
-        """
-        self.merge(merge=False)
-        return self
-
-    def do_merge(self) -> Self:
-        """
-        Enables document merging.
-
-        Returns:
-            Self: This object for method chaining.
-        """
-        self.merge(merge=True)
         return self

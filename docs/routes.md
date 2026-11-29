@@ -276,9 +276,9 @@ A route that sends stages always sends `multipart/form-data`, even when it uploa
 
 ### Office Documents to PDF
 
-| Gotenberg Link                                                                      | Route Access                   | Required Properties                                                                                                                                                      | Optional Properties                                       |
-| ----------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
-| [Documentation](https://gotenberg.dev/docs/routes#office-documents-into-pdfs-route) | `client.libre_office.to_pdf()` | <p>Any of:</p><ul><li>`.convert(Path("mydoc.docx"))`</li><li>`.convert_files([Path("mydoc.docx")])`</li><li>`.convert_in_memory_file(data, name="mydoc.docx")`</li></ul> | See [common LibreOffice options](#libreoffice-properties) |
+| Gotenberg Link                                                  | Route Access                   | Required Properties                                                                                                                                                      | Optional Properties                                       |
+| --------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| [Documentation](https://gotenberg.dev/docs/libreoffice/convert) | `client.libre_office.to_pdf()` | <p>Any of:</p><ul><li>`.convert(Path("mydoc.docx"))`</li><li>`.convert_files([Path("mydoc.docx")])`</li><li>`.convert_in_memory_file(data, name="mydoc.docx")`</li></ul> | See [common LibreOffice options](#libreoffice-properties) |
 
 !!! note
 
@@ -290,135 +290,116 @@ A route that sends stages always sends `multipart/form-data`, even when it uploa
 
 ### LibreOffice Properties
 
+Gotenberg 9 names the fields that LibreOffice itself handles with a `native` prefix. A stage does the same job on the PDF afterwards, the same way for every route, for example `StampText` for `nativeWatermarkText` and `Remediate` for `nativePdfa`.
+
 #### Page Properties
 
-[Gotenberg Documentation](https://gotenberg.dev/docs/routes#page-properties-libreoffice)
+[Gotenberg Documentation](https://gotenberg.dev/docs/libreoffice/convert)
 
-| Gotenberg Option                  | Route Configuration                      | Python Type       | Notes                            |
-| --------------------------------- | ---------------------------------------- | ----------------- | -------------------------------- |
-| `landscape`                       | `.orient()`                              | `PageOrientation` |                                  |
-| `nativePageRanges`                | `.page_ranges()`                         | `str`             | e.g. `"1-5,8,11-13"`             |
-| `exportFormFields`                | `.export_form_fields()`                  | `bool`            | keyword only                     |
-| `singlePageSheets`                | `.single_page_sheets()`                  | `bool`            | keyword only; spreadsheets only  |
-| `password`                        | `.password()`                            | `str`             | for password-protected documents |
-| `updateIndexes`                   | `.update_indexes()`                      | `bool`            | keyword only                     |
-| `allowDuplicateFieldNames`        | `.allow_duplicate_form_fields()`         | `bool`            | keyword only                     |
-| `exportBookmarks`                 | `.export_bookmarks()`                    | `bool`            | keyword only                     |
-| `exportBookmarksToPdfDestination` | `.export_bookmarks_to_pdf_destination()` | `bool`            | keyword only                     |
-| `exportNotes`                     | `.export_notes()`                        | `bool`            | keyword only                     |
-| `exportNotesPages`                | `.export_notes_pages()`                  | `bool`            | keyword only; presentations only |
-| `exportOnlyNotesPages`            | `.export_only_notes_pages()`             | `bool`            | keyword only; presentations only |
-| `exportNotesInMargin`             | `.export_notes_in_margin()`              | `bool`            | keyword only                     |
-| `convertOooTargetToPdfTarget`     | `.convert_ooo_target_to_pdf_target()`    | `bool`            | keyword only                     |
-| `exportLinksRelativeFsys`         | `.export_links_relative_fsys()`          | `bool`            | keyword only                     |
-| `exportHiddenSlides`              | `.export_hidden_slides()`                | `bool`            | keyword only; presentations only |
-| `skipEmptyPages`                  | `.skip_empty_pages()`                    | `bool`            | keyword only                     |
-| `addOriginalDocumentAsStream`     | `.add_original_document_as_stream()`     | `bool`            | keyword only                     |
-| `exportPlaceholders`              | `.export_placeholders()`                 | `bool`            | keyword only                     |
+| Gotenberg Option                                     | Route Configuration                      | Python Type       | Notes                                                                                                     |
+| ---------------------------------------------------- | ---------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------- |
+| `landscape`                                          | `.orient()`                              | `PageOrientation` |                                                                                                           |
+| `paperSize`                                          | `.paper_size()`                          | `PaperSize`       | `A3`, `A4`, `A5`, `B4`, `B5`, `Letter`, `Legal` or `Tabloid`; each document keeps its own size without it |
+| <ul><li>`paperWidth`</li><li>`paperHeight`</li></ul> | `.size()`                                | `PageSize`        | each overrides one side of `paperSize`; without `paperSize`, set both                                     |
+| `nativePages`                                        | `.native_pages()`                        | `str`             | e.g. `"1-5,8,11-13"`                                                                                      |
+| `nativeBookmarks`                                    | `.native_bookmarks(*, generate)`         | `bool`            | keyword only                                                                                              |
+| `nativeTaggedPdf`                                    | `.native_tagged_pdf(*, generate)`        | `bool`            | keyword only; a tagged PDF without declaring PDF/UA                                                       |
+| `singlePage`                                         | `.single_page(*, use_single_page)`       | `bool`            | keyword only; spreadsheets only                                                                           |
+| `exportFormFields`                                   | `.export_form_fields()`                  | `bool`            | keyword only                                                                                              |
+| `password`                                           | `.password()`                            | `str`             | for password-protected documents                                                                          |
+| `updateIndexes`                                      | `.update_indexes()`                      | `bool`            | keyword only                                                                                              |
+| `allowDuplicateFieldNames`                           | `.allow_duplicate_form_fields()`         | `bool`            | keyword only                                                                                              |
+| `exportBookmarksToPdfDestination`                    | `.export_bookmarks_to_pdf_destination()` | `bool`            | keyword only                                                                                              |
+| `exportNotes`                                        | `.export_notes()`                        | `bool`            | keyword only                                                                                              |
+| `exportNotesPages`                                   | `.export_notes_pages()`                  | `bool`            | keyword only; presentations only                                                                          |
+| `exportOnlyNotesPages`                               | `.export_only_notes_pages()`             | `bool`            | keyword only; presentations only                                                                          |
+| `exportNotesInMargin`                                | `.export_notes_in_margin()`              | `bool`            | keyword only                                                                                              |
+| `convertOooTargetToPdfTarget`                        | `.convert_ooo_target_to_pdf_target()`    | `bool`            | keyword only                                                                                              |
+| `exportLinksRelativeFsys`                            | `.export_links_relative_fsys()`          | `bool`            | keyword only                                                                                              |
+| `exportHiddenSlides`                                 | `.export_hidden_slides()`                | `bool`            | keyword only; presentations only                                                                          |
+| `skipEmptyPages`                                     | `.skip_empty_pages()`                    | `bool`            | keyword only                                                                                              |
+| `addOriginalDocumentAsStream`                        | `.add_original_document_as_stream()`     | `bool`            | keyword only                                                                                              |
+| `exportPlaceholders`                                 | `.export_placeholders()`                 | `bool`            | keyword only                                                                                              |
+| `archives`                                           | `.archives()`                            | `list[Path]`      | ZIP files Gotenberg unpacks, each entry counting as an uploaded document                                  |
+
+`.epub` files are no longer converted: `.convert()`, `.convert_files()` and `.convert_in_memory_file()` raise `ValueError` for them. `firstPageOnLeft` is gone too, LibreOffice ignored it.
 
 #### Compress
 
-[Gotenberg Documentation](https://gotenberg.dev/docs/routes#compress-libreoffice)
+[Gotenberg Documentation](https://gotenberg.dev/docs/libreoffice/convert)
 
-| Gotenberg Option           | Route Configuration             | Python Type                        | Notes                           |
-| -------------------------- | ------------------------------- | ---------------------------------- | ------------------------------- |
-| `losslessImageCompression` | `.lossless_image_compression()` | `bool`                             | keyword only                    |
-| `quality`                  | `.quality()`                    | `int` (1–100)                      | out-of-range values are clamped |
-| `reduceImageResolution`    | `.reduce_image_resolution()`    | `bool`                             | keyword only                    |
-| `maxImageResolution`       | `.max_image_resolution()`       | `Literal[75, 150, 300, 600, 1200]` | DPI                             |
+| Gotenberg Option                 | Route Configuration                               | Python Type                        | Notes                           |
+| -------------------------------- | ------------------------------------------------- | ---------------------------------- | ------------------------------- |
+| `nativeLosslessImageCompression` | `.native_lossless_image_compression(*, lossless)` | `bool`                             | keyword only                    |
+| `nativeQuality`                  | `.native_quality()`                               | `int` (1-100)                      | out-of-range values are clamped |
+| `nativeReduceImageResolution`    | `.native_reduce_image_resolution(*, reduce)`      | `bool`                             | keyword only                    |
+| `nativeMaxImageResolution`       | `.native_max_image_resolution()`                  | `Literal[75, 150, 300, 600, 1200]` | DPI                             |
 
-#### Merge
+#### Merge, Split, Metadata, Flatten, Encrypt, Embed and the rest
 
-[Gotenberg Documentation](https://gotenberg.dev/docs/routes#merge-libreoffice)
+These are stages in Gotenberg 9, not form fields. Several documents answer a ZIP of one PDF each, unless an `add_stage(Merge())` joins them. See `gotenberg_client.stages` for `Merge`, `Split`, `SetMetadata`, `FlattenForm`, `Encrypt`, `Attach`, `StampText` and the others.
 
-| Gotenberg Option | Route Configuration                              | Python Type | Notes |
-| ---------------- | ------------------------------------------------ | ----------- | ----- |
-| `merge`          | <ul><li>`.do_merge()`<li>`.no_merge()`</li></ul> | N/A         |       |
+```python
+from gotenberg_client.stages import Merge
 
-!!! note
-
-    If multiple files are provided, and the merge is left as default or `no_merge()` is called, the resulting file will be a zip
-
-#### Split
-
-[Gotenberg Documentation](https://gotenberg.dev/docs/routes#split-libreoffice)
-
-| Gotenberg Option | Route Configuration | Python Type                     | Notes        |
-| ---------------- | ------------------- | ------------------------------- | ------------ |
-| `splitMode`      | `.split_mode()`     | `Literal["pages", "intervals"]` |              |
-| `splitSpan`      | `.split_span()`     | `str`                           | e.g. `"1-3"` |
-| `splitUnify`     | `.split_unify()`    | `bool`                          | keyword only |
+route = client.libre_office.to_pdf()
+route.convert_files([Path("1-report.docx"), Path("2-annex.docx")]).add_stage(Merge()).run()
+```
 
 #### PDF/A & PDF/UA
 
-[Gotenberg Documentation](https://gotenberg.dev/docs/routes#pdfa-libreoffice)
+[Gotenberg Documentation](https://gotenberg.dev/docs/libreoffice/convert#make-it-archival)
 
-| Gotenberg Option | Route Configuration                                                             | Python Type  | Notes |
-| ---------------- | ------------------------------------------------------------------------------- | ------------ | ----- |
-| `pdfa`           | `.pdf_format()`                                                                 | `PdfAFormat` |       |
-| `pdfua`          | <ul><li>`.enable_universal_access()`<li>`.disable_universal_access()`</li></ul> | N/A          |       |
+| Gotenberg Option | Route Configuration | Python Type   | Notes                                                                                    |
+| ---------------- | ------------------- | ------------- | ---------------------------------------------------------------------------------------- |
+| `nativePdfa`     | `.native_pdfa()`    | `PdfAFormat`  | `A1b`, `A2b`, `A3b` or `A4`; other members raise `ValueError`, use the `Remediate` stage |
+| `nativePdfua`    | `.native_pdfua()`   | `PdfUaFormat` | `UA1` only; `UA2` raises `ValueError`, use the `Remediate` stage                         |
 
-#### Metadata
-
-[Gotenberg Documentation](https://gotenberg.dev/docs/routes#metadata-libreoffice)
-
-See [PDF Metadata Support](#pdf-metadata-support) for the API interface.
-
-#### Flatten
-
-[Gotenberg Documentation](https://gotenberg.dev/docs/routes#flatten-libreoffice)
-
-| Gotenberg Option | Route Configuration | Python Type | Notes        |
-| ---------------- | ------------------- | ----------- | ------------ |
-| `flatten`        | `.flatten()`        | `bool`      | keyword only |
+With both, the document needs a title: add a `SetMetadata` stage. `PdfAFormat.A4` with `native_pdfua` answers 400, pair the profiles in a `Remediate` stage instead.
 
 #### Native Watermark
 
-[Gotenberg Documentation](https://gotenberg.dev/docs/convert-with-libreoffice/convert-to-pdf)
+[Gotenberg Documentation](https://gotenberg.dev/docs/libreoffice/convert#native-fields-or-stages)
 
-Apply a watermark using LibreOffice's own watermarking engine (distinct from the pdfcpu/pdftk-based
-[Watermark](#watermark) in Global Options).
+Apply a watermark using LibreOffice's own watermarking engine. The `StampText` stage does the same on any route.
 
-| Gotenberg Option             | Route Configuration                | Python Type | Notes                                               |
-| ---------------------------- | ---------------------------------- | ----------- | --------------------------------------------------- |
-| `nativeWatermarkText`        | `.native_watermark_text()`         | `str`       | center watermark text                               |
-| `nativeWatermarkColor`       | `.native_watermark_color()`        | `int`       | RGB color as integer (e.g. `0x808080`)              |
-| `nativeWatermarkFontHeight`  | `.native_watermark_font_height()`  | `int`       | font size in points                                 |
-| `nativeWatermarkRotateAngle` | `.native_watermark_rotate_angle()` | `int`       | rotation in tenths of a degree (e.g. `450` = 45.0°) |
-| `nativeWatermarkFontName`    | `.native_watermark_font_name()`    | `str`       | font name                                           |
-| `nativeTiledWatermarkText`   | `.native_tiled_watermark_text()`   | `str`       | tiled watermark text repeated across page           |
+| Gotenberg Option           | Route Configuration              | Python Type | Notes                                                                     |
+| -------------------------- | -------------------------------- | ----------- | ------------------------------------------------------------------------- |
+| `nativeWatermarkText`      | `.native_watermark_text()`       | `str`       | center watermark text                                                     |
+| `nativeWatermarkColor`     | `.native_watermark_color()`      | `str`       | `#rrggbb`, e.g. `"#808080"`; anything else raises `ValueError`            |
+| `nativeWatermarkFontSize`  | `.native_watermark_font_size()`  | `int`       | font size in points                                                       |
+| `nativeWatermarkRotation`  | `.native_watermark_rotation()`   | `float`     | degrees, counter-clockwise                                                |
+| `nativeWatermarkFont`      | `.native_watermark_font()`       | `str`       | font name                                                                 |
+| `nativeTiledWatermarkText` | `.native_tiled_watermark_text()` | `str`       | tiled text repeated across the page; the other watermark fields ignore it |
 
 #### PDF Viewer Preferences
 
-[Gotenberg Documentation](https://gotenberg.dev/docs/convert-with-libreoffice/convert-to-pdf)
+[Gotenberg Documentation](https://gotenberg.dev/docs/libreoffice/convert)
 
 Set PDF viewer preferences that are embedded into the output PDF by LibreOffice.
 
-| Gotenberg Option            | Route Configuration                      | Python Type           | Notes                         |
-| --------------------------- | ---------------------------------------- | --------------------- | ----------------------------- |
-| `initialView`               | `.initial_view()`                        | `InitialView`         | panel open on initial display |
-| `initialPage`               | `.initial_page()`                        | `int`                 | page to display initially     |
-| `magnification`             | `.magnification()`                       | `MagnificationOption` | initial zoom level            |
-| `zoom`                      | `.zoom()`                                | `int`                 | zoom percentage               |
-| `pageLayout`                | `.page_layout()`                         | `PageLayout`          | page layout mode              |
-| `firstPageOnLeft`           | `.first_page_on_left(*, ...)`            | `bool`                | keyword only                  |
-| `resizeWindowToInitialPage` | `.resize_window_to_initial_page(*, ...)` | `bool`                | keyword only                  |
-| `centerWindow`              | `.center_window(*, ...)`                 | `bool`                | keyword only                  |
-| `openInFullScreenMode`      | `.open_in_full_screen_mode(*, ...)`      | `bool`                | keyword only                  |
-| `displayPDFDocumentTitle`   | `.display_pdf_document_title(*, ...)`    | `bool`                | keyword only                  |
-| `hideViewerMenubar`         | `.hide_viewer_menubar(*, ...)`           | `bool`                | keyword only                  |
-| `hideViewerToolbar`         | `.hide_viewer_toolbar(*, ...)`           | `bool`                | keyword only                  |
-| `hideViewerWindowControls`  | `.hide_viewer_window_controls(*, ...)`   | `bool`                | keyword only                  |
-| `useTransitionEffects`      | `.use_transition_effects(*, ...)`        | `bool`                | keyword only                  |
-| `openBookmarkLevels`        | `.open_bookmark_levels()`                | `int`                 | `-1` to open all levels       |
+| Gotenberg Option            | Route Configuration                      | Python Type           | Notes                                                       |
+| --------------------------- | ---------------------------------------- | --------------------- | ----------------------------------------------------------- |
+| `initialView`               | `.initial_view()`                        | `InitialView`         | `DEFAULT`, `OUTLINE`, `THUMBNAILS`                          |
+| `initialPage`               | `.initial_page()`                        | `int`                 | page to display initially                                   |
+| `magnification`             | `.magnification()`                       | `MagnificationOption` | `DEFAULT`, `FIT_WINDOW`, `FIT_WIDTH`, `FIT_VISIBLE`, `ZOOM` |
+| `zoom`                      | `.zoom()`                                | `int`                 | zoom percentage, with `MagnificationOption.ZOOM`            |
+| `pageLayout`                | `.page_layout()`                         | `PageLayout`          | `DEFAULT`, `SINGLE_PAGE`, `ONE_COLUMN`, `TWO_COLUMN_RIGHT`  |
+| `resizeWindowToInitialPage` | `.resize_window_to_initial_page(*, ...)` | `bool`                | keyword only                                                |
+| `centerWindow`              | `.center_window(*, ...)`                 | `bool`                | keyword only                                                |
+| `openInFullScreenMode`      | `.open_in_full_screen_mode(*, ...)`      | `bool`                | keyword only                                                |
+| `displayPDFDocumentTitle`   | `.display_pdf_document_title(*, ...)`    | `bool`                | keyword only                                                |
+| `hideViewerMenubar`         | `.hide_viewer_menubar(*, ...)`           | `bool`                | keyword only                                                |
+| `hideViewerToolbar`         | `.hide_viewer_toolbar(*, ...)`           | `bool`                | keyword only                                                |
+| `hideViewerWindowControls`  | `.hide_viewer_window_controls(*, ...)`   | `bool`                | keyword only                                                |
+| `useTransitionEffects`      | `.use_transition_effects(*, ...)`        | `bool`                | keyword only                                                |
+| `openBookmarkLevels`        | `.open_bookmark_levels()`                | `int`                 | `-1` to open all levels                                     |
 
-`InitialView`, `MagnificationOption`, and `PageLayout` are importable from `gotenberg_client.options`.
+`InitialView`, `MagnificationOption`, and `PageLayout` are string enums importable from `gotenberg_client.options`.
 
-#### Optimize Images, Watermark, Stamp, Rotate, Encrypt, Embeds, Download From
+#### Download From
 
-The LibreOffice route also supports image optimization, watermarking, stamping, rotation,
-encryption, file embedding, and URL-based input. See the [Global Options](#global-options) section for
-details.
+The LibreOffice route also takes `.download_from()` for URL-based input. See [Download From](#download-from).
 
 ## Convert into PDF/A & PDF/UA
 
@@ -928,7 +909,7 @@ with GotenbergClient("http://localhost:3000") as client:
 
 ### Optimize Images
 
-Re-encodes the images of the resulting PDF as JPEG to reduce the file size. Supported by the LibreOffice, Merge and Split routes. Gotenberg 9 has no equivalent on the Chromium routes. The [Optimize PDFs](#optimize-pdfs) route does the same for existing PDFs.
+Re-encodes the images of the resulting PDF as JPEG to reduce the file size. Supported by the Merge and Split routes. Gotenberg 9 has no equivalent on the Chromium routes. The [Optimize PDFs](#optimize-pdfs) route does the same for existing PDFs.
 
 !!! note
 
@@ -949,7 +930,7 @@ route.index(Path("index.html")).optimize_images(quality=60).run()
 
 [Gotenberg Documentation](https://gotenberg.dev/docs/manipulate-pdfs/watermark-pdfs)
 
-Apply a watermark behind the content of each page. Available on LibreOffice,
+Apply a watermark behind the content of each page. Available on
 Merge, Split, Watermark, and Stamp routes. See also the standalone [Watermark PDFs](#watermark-pdfs) route.
 
 | Route Method              | Python Type             | Notes                                                                |
@@ -964,7 +945,7 @@ Merge, Split, Watermark, and Stamp routes. See also the standalone [Watermark PD
 
 [Gotenberg Documentation](https://gotenberg.dev/docs/manipulate-pdfs/stamp-pdfs)
 
-Apply a stamp on top of the content of each page. Available on LibreOffice,
+Apply a stamp on top of the content of each page. Available on
 Merge, Split, Watermark, and Stamp routes. Uses the same option types as Watermark. See also the standalone [Stamp PDFs](#stamp-pdfs) route.
 
 | Route Method          | Python Type             | Notes                                             |
@@ -979,7 +960,7 @@ Merge, Split, Watermark, and Stamp routes. Uses the same option types as Waterma
 
 [Gotenberg Documentation](https://gotenberg.dev/docs/manipulate-pdfs/rotate-pdfs)
 
-Rotate PDF pages. Available on LibreOffice, Merge, Split, Watermark, Stamp, and Rotate routes. See also the standalone [Rotate PDFs](#rotate-pdfs) route.
+Rotate PDF pages. Available on Merge, Split, Watermark, Stamp, and Rotate routes. See also the standalone [Rotate PDFs](#rotate-pdfs) route.
 
 | Route Method | Python Type   | Notes                                         |
 | ------------ | ------------- | --------------------------------------------- |
@@ -991,7 +972,7 @@ An optional `pages` string argument limits rotation to specific pages (e.g. `"1-
 
 [Gotenberg Documentation](https://gotenberg.dev/docs/manipulate-pdfs/encrypt-pdfs)
 
-Password-protect the output PDF. Available on LibreOffice, Merge, Split, Watermark, Stamp, and Rotate routes. See also the standalone [Encrypt PDFs](#encrypt-pdfs) route.
+Password-protect the output PDF. Available on Merge, Split, Watermark, Stamp, and Rotate routes. See also the standalone [Encrypt PDFs](#encrypt-pdfs) route.
 
 | Route Method        | Python Type | Notes                        |
 | ------------------- | ----------- | ---------------------------- |
@@ -1003,7 +984,7 @@ Password-protect the output PDF. Available on LibreOffice, Merge, Split, Waterma
 [Gotenberg Documentation](https://gotenberg.dev/docs/manipulate-pdfs/attachments)
 
 Attach external files as embedded attachments inside the PDF container. Available on
-LibreOffice, Merge, Split, Watermark, and Stamp routes. See also the standalone [Embed Attachments](#embed-attachments) route.
+Merge, Split, Watermark, and Stamp routes. See also the standalone [Embed Attachments](#embed-attachments) route.
 
 | Route Method     | Python Type  | Notes                                   |
 | ---------------- | ------------ | --------------------------------------- |

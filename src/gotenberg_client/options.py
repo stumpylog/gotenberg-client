@@ -460,63 +460,67 @@ class WatermarkStampOptions:
 
 
 @enum.unique
-class InitialView(enum.IntEnum):
+class InitialView(StrEnum):
     """
-    Controls which panel is open in the PDF viewer on initial display.
+    Controls which side panel the PDF viewer opens on initial display.
 
-    Used with the LibreOffice route's `initial_view()` method.
-
-    Attributes:
-        NONE: No panel open (default).
-        OUTLINE: Show document outline/bookmarks panel.
-        THUMBNAILS: Show page thumbnails panel.
-    """
-
-    NONE = 0
-    OUTLINE = 1
-    THUMBNAILS = 2
-
-
-@enum.unique
-class MagnificationOption(enum.IntEnum):
-    """
-    Controls the initial magnification/zoom level used by the PDF viewer.
-
-    Used with the LibreOffice route's `magnification()` method.
+    Used with the LibreOffice route's `initial_view()` method. The value of each member is the
+    string Gotenberg 9 expects on the wire.
 
     Attributes:
         DEFAULT: Use the viewer default.
-        FIT_PAGE: Fit the entire page in the window.
-        FIT_WIDTH: Fit the page width in the window.
-        FIT_HEIGHT: Fit the page height in the window.
-        FIT_BOX: Fit the bounding box of the page in the window.
+        OUTLINE: Show the document outline/bookmarks panel.
+        THUMBNAILS: Show the page thumbnails panel.
     """
 
-    DEFAULT = 0
-    FIT_PAGE = 1
-    FIT_WIDTH = 2
-    FIT_HEIGHT = 3
-    FIT_BOX = 4
+    DEFAULT = "default"
+    OUTLINE = "outline"
+    THUMBNAILS = "thumbnails"
 
 
 @enum.unique
-class PageLayout(enum.IntEnum):
+class MagnificationOption(StrEnum):
     """
-    Controls the page layout mode used by the PDF viewer on initial display.
+    Controls how the PDF viewer fits the page on initial display.
 
-    Used with the LibreOffice route's `page_layout()` method.
+    Used with the LibreOffice route's `magnification()` method. The value of each member is the
+    string Gotenberg 9 expects on the wire.
+
+    Attributes:
+        DEFAULT: Use the viewer default.
+        FIT_WINDOW: Fit the entire page in the window.
+        FIT_WIDTH: Fit the page width in the window.
+        FIT_VISIBLE: Fit the visible content of the page in the window.
+        ZOOM: Use the percent set with the route's `zoom()` method.
+    """
+
+    DEFAULT = "default"
+    FIT_WINDOW = "fitWindow"
+    FIT_WIDTH = "fitWidth"
+    FIT_VISIBLE = "fitVisible"
+    ZOOM = "zoom"
+
+
+@enum.unique
+class PageLayout(StrEnum):
+    """
+    Controls how the PDF viewer lays the pages out on initial display.
+
+    Used with the LibreOffice route's `page_layout()` method. The value of each member is the
+    string Gotenberg 9 expects on the wire.
 
     Attributes:
         DEFAULT: Use the viewer default.
         SINGLE_PAGE: Display one page at a time.
-        CONTINUOUS: Display pages in a continuous vertical column.
-        TWO_COLUMNS: Display two pages side by side.
+        ONE_COLUMN: Display pages in a continuous vertical column.
+        TWO_COLUMN_RIGHT: Display two pages side by side, the first page on the right. LibreOffice
+            cannot put it on the left.
     """
 
-    DEFAULT = 0
-    SINGLE_PAGE = 1
-    CONTINUOUS = 2
-    TWO_COLUMNS = 3
+    DEFAULT = "default"
+    SINGLE_PAGE = "singlePage"
+    ONE_COLUMN = "oneColumn"
+    TWO_COLUMN_RIGHT = "twoColumnRight"
 
 
 class _DownloadFromUrlDictRequired(TypedDict):
