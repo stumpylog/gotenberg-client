@@ -129,21 +129,27 @@ class BaseGotenbergClient(ABC, Generic[ClientT, SyncOrAsyncApiT]):
 
     def add_webhook_url(self, url: str) -> None:
         """
-        Configure the [webhook](https://gotenberg.dev/docs/webhook) URL value.
+        Configure the [webhook](https://gotenberg.dev/docs/webhook-download) URL value.
+
+        Gotenberg uploads the result to this URL. It is required with `set_webhook_events_url`.
 
         Args:
             url (str): The URL to be used as the webhook endpoint.
         """
         self.add_headers({"Gotenberg-Webhook-Url": url})
 
-    def add_error_webhook_url(self, url: str) -> None:
+    def set_webhook_events_url(self, url: str) -> None:
         """
-        Configure the [webhook](https://gotenberg.dev/docs/webhook) error URL value.
+        Configure the [webhook](https://gotenberg.dev/docs/webhook-download) events URL value.
+
+        Gotenberg posts a `webhook.success` or `webhook.error` event to this URL once the result is uploaded.
+        It is required with `add_webhook_url`: a request with one and not the other raises `ValueError` before it
+        is sent.
 
         Args:
-            url (str): The URL to be used as the webhook endpoint.
+            url (str): The URL Gotenberg posts events to.
         """
-        self.add_headers({"Gotenberg-Webhook-Error-Url": url})
+        self.add_headers({"Gotenberg-Webhook-Events-Url": url})
 
     def set_webhook_http_method(self, method: Literal["POST", "PATCH", "PUT"]) -> None:
         """
@@ -153,15 +159,6 @@ class BaseGotenbergClient(ABC, Generic[ClientT, SyncOrAsyncApiT]):
             method: The HTTP method to use.
         """
         self.add_headers({"Gotenberg-Webhook-Method": method})
-
-    def set_error_webhook_http_method(self, method: Literal["POST", "PATCH", "PUT"]) -> None:
-        """
-        Set the HTTP method Gotenberg will use to call the error [webhook](https://gotenberg.dev/docs/webhook) url.
-
-         Args:
-             method: The HTTP method to use.
-        """
-        self.add_headers({"Gotenberg-Webhook-Error-Method": method})
 
     def set_webhook_extra_headers(self, extra_headers: dict[str, str]) -> None:
         """

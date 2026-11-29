@@ -177,7 +177,7 @@ class TestWebhookHeaders:
         httpx_mock.add_response(method="POST", status_code=HTTPStatus.OK)
 
         mock_sync_client.add_webhook_url("http://myapi:3000/on-success")
-        mock_sync_client.add_error_webhook_url("http://myapi:3000/on-error")
+        mock_sync_client.set_webhook_events_url("http://myapi:3000/on-events")
 
         route = mock_sync_client.chromium.html_to_pdf()
         _ = route.index(basic_html_file).run_with_retry()
@@ -190,8 +190,7 @@ class TestWebhookHeaders:
 
         assert "Gotenberg-Webhook-Url" in request.headers
         assert request.headers["Gotenberg-Webhook-Url"] == "http://myapi:3000/on-success"
-        assert "Gotenberg-Webhook-Error-Url" in request.headers
-        assert request.headers["Gotenberg-Webhook-Error-Url"] == "http://myapi:3000/on-error"
+        assert request.headers["Gotenberg-Webhook-Events-Url"] == "http://myapi:3000/on-events"
 
     def test_webhook_http_methods(
         self,
@@ -202,9 +201,8 @@ class TestWebhookHeaders:
         httpx_mock.add_response(method="POST", status_code=HTTPStatus.OK)
 
         mock_sync_client.add_webhook_url("http://myapi:3000/on-success")
-        mock_sync_client.set_webhook_http_method("POST")
-        mock_sync_client.add_error_webhook_url("http://myapi:3000/on-error")
-        mock_sync_client.set_error_webhook_http_method("PATCH")
+        mock_sync_client.set_webhook_events_url("http://myapi:3000/on-events")
+        mock_sync_client.set_webhook_http_method("PATCH")
 
         route = mock_sync_client.chromium.html_to_pdf()
         _ = route.index(basic_html_file).run_with_retry()
@@ -216,9 +214,7 @@ class TestWebhookHeaders:
         request: Request = requests[0]
 
         assert "Gotenberg-Webhook-Method" in request.headers
-        assert request.headers["Gotenberg-Webhook-Method"] == "POST"
-        assert "Gotenberg-Webhook-Error-Method" in request.headers
-        assert request.headers["Gotenberg-Webhook-Error-Method"] == "PATCH"
+        assert request.headers["Gotenberg-Webhook-Method"] == "PATCH"
 
     def test_webhook_extra_headers(
         self,
