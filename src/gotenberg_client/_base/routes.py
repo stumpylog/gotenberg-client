@@ -2,10 +2,12 @@
 #
 # SPDX-License-Identifier: MPL-2.0
 import asyncio
+import json
 import logging
 from abc import ABC
 from abc import abstractmethod
 from collections.abc import Coroutine
+from collections.abc import Iterable
 from contextlib import ExitStack
 from pathlib import Path
 from time import sleep
@@ -24,6 +26,7 @@ from gotenberg_client._http_backends._protocols import SyncClientProtocol
 from gotenberg_client._typing_compat import Self
 from gotenberg_client._utils import guess_mime_type
 from gotenberg_client.responses import GotenbergResponse
+from gotenberg_client.stages._protocol import Stage
 
 
 class BaseRoute(ABC, Generic[ClientT]):
@@ -170,6 +173,22 @@ class BaseRoute(ABC, Generic[ClientT]):
             HttpStatusError: If the request fails with a client error (4xx).
         """
 
+    def _build_request(self, stack: ExitStack) -> tuple[dict[str, str], RequestFiles]:
+        """
+        Build the form data and file uploads for one request attempt.
+
+        Called once per attempt, so each retry rebuilds the request and re-opens path inputs.
+        Mixins that add request content (such as `StagesMixin`) extend this and must not
+        mutate the route's own state, which keeps every attempt identical.
+
+        Args:
+            stack (ExitStack): The stack scoped to the current request attempt.
+
+        Returns:
+            tuple[dict[str, str], RequestFiles]: The form fields and the file uploads.
+        """
+        return self._form_data, self._get_all_resources(stack)
+
     def _get_all_resources(self, stack: ExitStack) -> RequestFiles:
         """
         Prepare all file resources for upload to Gotenberg.
@@ -291,6 +310,93 @@ class BaseRoute(ABC, Generic[ClientT]):
         return self
 
 
+class _RouteStageFiles:
+    """
+    The route-owned `StageFiles` for one request attempt.
+
+    Upload names are `stage-{n}-{name}`, where `n` counts every file added by any stage of
+    the route during this attempt, so two files with the same basename never collide. A new
+    instance is made for each attempt and the stages run in the same order, so the names are
+    identical on every retry.
+    """
+
+    def __init__(self, stack: ExitStack) -> None:
+        self._stack = stack
+        self._counter = 0
+        self.resources: RequestFiles = []
+
+    def add(self, source: Path | bytes | BinaryIO, *, name: str | None = None) -> str:
+        self._counter += 1
+        if isinstance(source, Path):
+            upload_name = f"stage-{self._counter}-{name or source.name}"
+            handle = self._stack.enter_context(source.open("rb"))
+            mime_type = guess_mime_type(source)
+            if mime_type is not None:
+                self.resources.append((upload_name, (upload_name, handle, mime_type)))
+            else:  # pragma: no cover
+                self.resources.append((upload_name, (upload_name, handle)))
+            return upload_name
+
+        upload_name = f"stage-{self._counter}-{name or 'file'}"
+        # A retry sends the same stream again, which some backends leave at its end after the first send
+        if not isinstance(source, bytes) and source.seekable():
+            source.seek(0)
+        self.resources.append((upload_name, (upload_name, source)))
+        return upload_name
+
+
+class StagesMixin(BaseRoute[ClientT]):
+    """
+    Adds Gotenberg 9 post-processing stages to a route.
+
+    Stages run on the server in the order they were added. At request build time each
+    stage's `to_stage` is called with a route-owned `StageFiles`, the files the stages
+    reference are uploaded under the names it returned, and the list is sent as the JSON
+    form field `stages`. No `stages` field is sent when no stage was added.
+
+    Stage order and per-stage inputs are not validated client-side: Gotenberg answers 400
+    with a message naming the problem.
+    """
+
+    def __init__(self, client: ClientT, route_url: str, log: logging.Logger) -> None:
+        super().__init__(client, route_url, log)
+        self._stages: list[Stage] = []
+
+    def add_stage(self, stage: Stage) -> Self:
+        """
+        Append a stage to run on the result.
+
+        Args:
+            stage (Stage): Any object with a `to_stage(files)` method.
+
+        Returns:
+            Self: The route instance for method chaining.
+        """
+        self._stages.append(stage)
+        return self
+
+    def add_stages(self, stages: Iterable[Stage]) -> Self:
+        """
+        Append several stages, in order, to run on the result.
+
+        Args:
+            stages (Iterable[Stage]): The stages to append. An empty iterable adds nothing.
+
+        Returns:
+            Self: The route instance for method chaining.
+        """
+        self._stages.extend(stages)
+        return self
+
+    def _build_request(self, stack: ExitStack) -> tuple[dict[str, str], RequestFiles]:
+        form_data, files = super()._build_request(stack)
+        if not self._stages:
+            return form_data, files
+        stage_files = _RouteStageFiles(stack)
+        stages = [stage.to_stage(stage_files) for stage in self._stages]
+        return {**form_data, "stages": json.dumps(stages)}, [*files, *stage_files.resources]
+
+
 class SyncBaseRoute(BaseRoute[SyncClientProtocol]):
     """
     Synchronous implementation of the BaseRoute for the Gotenberg API.
@@ -314,11 +420,12 @@ class SyncBaseRoute(BaseRoute[SyncClientProtocol]):
             HttpStatusError: If the HTTP request returns an error status code.
         """
         with ExitStack() as stack:
+            form_data, files = self._build_request(stack)
             resp = self._client.post(
                 url=self._route_url,
                 headers=self._headers,
-                data=self._form_data,
-                files=self._get_all_resources(stack),
+                data=form_data,
+                files=files,
             )
         resp.raise_for_status()
         return resp
@@ -453,11 +560,12 @@ class AsyncBaseRoute(BaseRoute[AsyncClientProtocol]):
             HttpStatusError: If the HTTP request returns an error status code.
         """
         with ExitStack() as stack:
+            form_data, files = self._build_request(stack)
             resp = await self._client.post(
                 url=self._route_url,
                 headers=self._headers,
-                data=self._form_data,
-                files=self._get_all_resources(stack),
+                data=form_data,
+                files=files,
             )
         resp.raise_for_status()
         return resp
