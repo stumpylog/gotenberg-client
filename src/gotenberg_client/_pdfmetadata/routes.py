@@ -8,7 +8,7 @@ from gotenberg_client._base import AsyncBaseRoute
 from gotenberg_client._base import SyncBaseRoute
 from gotenberg_client._common import MetadataMixin
 from gotenberg_client._typing_compat import Self
-from gotenberg_client.responses import PdfMetadata
+from gotenberg_client.responses import _LegacyPdfMetadata
 
 
 class _BaseReadPdfMetadataRoute:
@@ -41,7 +41,7 @@ class _BaseReadPdfMetadataRoute:
 
 
 class SyncReadPdfMetadataRoute(_BaseReadPdfMetadataRoute, SyncBaseRoute):
-    def run(self) -> dict[str, PdfMetadata]:  # type: ignore[override]
+    def run(self) -> dict[str, _LegacyPdfMetadata]:  # type: ignore[override]
         response = self._post_data()
         return response.json()  # type: ignore[misc]
 
@@ -51,7 +51,7 @@ class SyncReadPdfMetadataRoute(_BaseReadPdfMetadataRoute, SyncBaseRoute):
         max_retry_count: int = 5,
         initial_retry_wait: float = 5.0,
         retry_scale: float = 2.0,
-    ) -> dict[str, PdfMetadata]:
+    ) -> dict[str, _LegacyPdfMetadata]:
         response = self._post_data_with_retry(
             max_retry_count=max_retry_count,
             initial_retry_wait=initial_retry_wait,
@@ -61,7 +61,7 @@ class SyncReadPdfMetadataRoute(_BaseReadPdfMetadataRoute, SyncBaseRoute):
 
 
 class AsyncReadPdfMetadataRoute(_BaseReadPdfMetadataRoute, AsyncBaseRoute):
-    async def run(self) -> dict[str, PdfMetadata]:  # type: ignore[override]
+    async def run(self) -> dict[str, _LegacyPdfMetadata]:  # type: ignore[override]
         response = await self._post_data()
         return response.json()  # type: ignore[misc]
 
@@ -71,7 +71,7 @@ class AsyncReadPdfMetadataRoute(_BaseReadPdfMetadataRoute, AsyncBaseRoute):
         max_retry_count: int = 5,
         initial_retry_wait: float = 5.0,
         retry_scale: float = 2.0,
-    ) -> dict[str, PdfMetadata]:
+    ) -> dict[str, _LegacyPdfMetadata]:
         response = await self._post_data_with_retry(
             max_retry_count=max_retry_count,
             initial_retry_wait=initial_retry_wait,

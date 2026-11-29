@@ -13,9 +13,10 @@ from gotenberg_client._errors import CannotExtractHereError
 from gotenberg_client._errors import WrongResponseKindError
 
 
-class PdfMetadata(TypedDict, total=False):
+# removed in Task 11, used only by the v1 _pdfmetadata package
+class _LegacyPdfMetadata(TypedDict, total=False):  # noqa: PYI049
     """
-    Typed representation of PDF metadata returned by Gotenberg's read-metadata route.
+    Typed representation of PDF metadata returned by Gotenberg's v1 read-metadata route.
 
     All fields are optional (``total=False``) because:
 
@@ -69,6 +70,110 @@ class PdfMetadata(TypedDict, total=False):
     FilePermissions: str
     FileName: str
     FileSize: str
+
+
+class PdfInfo(TypedDict):
+    """
+    The facts `client.pdf.info()` reports about one PDF.
+    """
+
+    pages: int
+    version: str
+    encrypted: bool
+    tagged: bool
+    linearized: bool
+    formFields: bool
+
+
+class PdfViolation(TypedDict):
+    """
+    One way a PDF fails a profile, as reported by `client.pdf.validate()`.
+    """
+
+    specification: str
+    clause: str
+    testNumber: int
+    description: str
+    context: str
+    severity: str
+
+
+class PdfValidation(TypedDict):
+    """
+    The result of `client.pdf.validate()` for one PDF.
+
+    `profile` is the text that was asked for, or a list of the two texts when a pair was asked for.
+    """
+
+    profile: str | list[str]
+    compliant: bool
+    violations: list[PdfViolation]
+
+
+class PdfMetadata(TypedDict, total=False):
+    """
+    The document information `client.pdf.metadata()` reads from one PDF.
+
+    A key is absent when the PDF does not set it. The dates are PDF dates with a numeric offset, such as
+    `D:20261105215923+00'00'`.
+    """
+
+    title: str
+    author: str
+    subject: str
+    keywords: str
+    creator: str
+    producer: str
+    creationDate: str
+    modDate: str
+
+
+class _PdfBookmarkRequired(TypedDict):
+    title: str
+    pageNumber: int
+
+
+class PdfBookmark(_PdfBookmarkRequired, total=False):
+    """
+    One bookmark `client.pdf.bookmarks()` reads from one PDF. `children` is absent for a bookmark without any.
+    """
+
+    children: list["PdfBookmark"]
+
+
+class _PdfAttachmentRequired(TypedDict):
+    name: str
+    mimeType: str
+
+
+class PdfAttachment(_PdfAttachmentRequired, total=False):
+    """
+    One embedded file `client.pdf.attachments()` lists for one PDF.
+
+    `relationship` is present only for an associated file, such as `Data` or `Source`.
+    """
+
+    relationship: str
+
+
+class _PdfFormFieldRequired(TypedDict):
+    name: str
+    type: str
+    value: str | list[str]
+    pages: list[int]
+
+
+class PdfFormField(_PdfFormFieldRequired, total=False):
+    """
+    One form field `client.pdf.form()` lists for one PDF.
+
+    `name` is the fully qualified name to use with `SetForm`. `type` is such as `text`, `checkbox`, `combo` or
+    `list`. `value` is a list for a list field that selects several. `options` is present for fields that offer
+    a choice, and `multiSelect` for list fields.
+    """
+
+    options: list[str]
+    multiSelect: bool
 
 
 _ZIP_MEDIA_TYPE = "application/zip"

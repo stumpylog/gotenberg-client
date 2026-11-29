@@ -71,6 +71,12 @@ class WrongResponseKindError(BaseClientError):
     """
 
 
+class InvalidResponseError(BaseClientError):
+    """
+    Raised when Gotenberg answers a read route with a body that is not the JSON object it should be.
+    """
+
+
 class InvalidPdfRevisionError(BaseClientError):
     """
     Raised when attempting to set the PDF version using the metadata to an invalid value.
