@@ -27,7 +27,6 @@ venv/
 .mypy_cache/
 
 # Possible PDF generated from testing
-tests/outputs/**
 
 # Documentation site
 site/

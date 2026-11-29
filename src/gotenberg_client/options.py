@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: MPL-2.0
 import dataclasses
 import enum
-import json
 from typing import Final
 from typing import Literal
 from typing import TypedDict
@@ -369,94 +368,6 @@ class PageMarginsType:
                 form_data.update(margin.to_form(name))
 
         return form_data
-
-
-@enum.unique
-class TrappedStatus(StrEnum):
-    """
-    Valid values for the PDF ``Trapped`` metadata key.
-
-    Attributes:
-        TRUE: Trapping has been applied to the document.
-        FALSE: Trapping has not been applied.
-        UNKNOWN: Trapping status is unknown.
-    """
-
-    TRUE = "True"
-    FALSE = "False"
-    UNKNOWN = "Unknown"
-
-
-@enum.unique
-class WatermarkStampSource(str, enum.Enum):
-    """
-    Source type for watermark or stamp content.
-
-    Attributes:
-        Text: Watermark/stamp content is plain text.
-        Image: Watermark/stamp content is an image file.
-        Pdf: Watermark/stamp content is a PDF file.
-    """
-
-    Text = "text"
-    Image = "image"
-    Pdf = "pdf"
-
-
-@enum.unique
-class RotateAngle(str, enum.Enum):
-    """
-    Valid rotation angles in degrees.
-
-    Attributes:
-        Clockwise90: Rotate 90 degrees clockwise.
-        Clockwise180: Rotate 180 degrees.
-        Clockwise270: Rotate 270 degrees clockwise (90 degrees counter-clockwise).
-    """
-
-    Clockwise90 = "90"
-    Clockwise180 = "180"
-    Clockwise270 = "270"
-
-
-@dataclasses.dataclass(slots=True)
-class WatermarkStampOptions:
-    """
-    Advanced options for watermark/stamp rendering.
-    Field names and semantics depend on the configured PDF engine (pdfcpu by default).
-    See https://gotenberg.dev/docs/manipulate-pdfs/watermark-pdfs for details.
-
-    Attributes:
-        font (str | None): Font name for text watermarks/stamps.
-        points (int | None): Font size in points.
-        color (str | None): Font color as a hex string (e.g. ``"#FF0000"``).
-        rotation (int | None): Rotation angle in degrees.
-        opacity (float | None): Opacity between 0.0 (transparent) and 1.0 (opaque).
-        scale (float | None): Scale factor relative to the page size.
-    """
-
-    font: str | None = None
-    points: int | None = None
-    color: str | None = None
-    rotation: int | None = None
-    opacity: float | None = None
-    scale: float | None = None
-
-    def to_json(self) -> str:
-        data: dict[str, str | int | float] = {}
-        if self.font is not None:
-            data["font"] = self.font
-        if self.points is not None:
-            data["points"] = self.points
-        if self.color is not None:
-            data["color"] = self.color
-        if self.rotation is not None:
-            data["rotation"] = self.rotation
-        if self.opacity is not None:
-            data["opacity"] = self.opacity
-        if self.scale is not None:
-            data["scale"] = self.scale
-        return json.dumps(data)
 
 
 @enum.unique

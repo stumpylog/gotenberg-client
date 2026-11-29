@@ -69,12 +69,10 @@ class BaseRoute(ABC, Generic[ClientT]):
         self._file_map: dict[str, Path] = {}
         # Additional in memory resources, mapping the referenced name to the content and an optional mimetype
         self._in_memory_resources: dict[str, tuple[str | BinaryIO, str | None]] = {}
+        # ZIP files uploaded under the repeated `archives` form field
+        self._archive_files: list[Path] = []
         # Any header that will also be sent
         self._headers: dict[str, str] = {}
-        # Used to enforce ordering during merge operations
-        self._next = 1
-        # Embed files as repeated form fields (field_name, file_path)
-        self._embed_files: list[tuple[str, Path]] = []
 
     @abstractmethod
     def _post_data(self) -> ResponseProtocol | Coroutine[Any, Any, ResponseProtocol]:
@@ -204,7 +202,7 @@ class BaseRoute(ABC, Generic[ClientT]):
         Returns:
             RequestFiles: A list of (field_name, file_entry) tuples suitable for use
                 as the 'files' parameter in HTTP request methods. The list format allows
-                multiple entries with the same field name (e.g. for embeds).
+                multiple entries with the same field name (the archives).
         """
         resources: RequestFiles = []
         for filename, file_path in self._file_map.items():
@@ -227,17 +225,14 @@ class BaseRoute(ABC, Generic[ClientT]):
             else:
                 resources.append((resource_name, (resource_name, data)))
 
-        for field_name, file_path in self._embed_files:
-            embed_filename = file_path.name
-            mime_type = guess_mime_type(file_path)
+        for archive_path in self._archive_files:
+            mime_type = guess_mime_type(archive_path)
             if mime_type is not None:
                 resources.append(
-                    (field_name, (embed_filename, stack.enter_context(file_path.open("rb")), mime_type)),
+                    ("archives", (archive_path.name, stack.enter_context(archive_path.open("rb")), mime_type)),
                 )
             else:  # pragma: no cover
-                resources.append(
-                    (field_name, (embed_filename, stack.enter_context(file_path.open("rb")))),
-                )
+                resources.append(("archives", (archive_path.name, stack.enter_context(archive_path.open("rb")))))
 
         return resources
 

@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: MPL-2.0
 import logging
 import os
-import shutil
 from collections.abc import AsyncGenerator
 from collections.abc import Generator
 from http import HTTPStatus
@@ -13,12 +12,7 @@ import httpx
 import pytest
 
 from gotenberg_client import AsyncGotenbergClient
-from gotenberg_client import GotenbergResponse
 from gotenberg_client import SyncGotenbergClient
-from gotenberg_client._bookmarks.routes import AsyncReadBookmarksRoute
-from gotenberg_client._bookmarks.routes import AsyncWriteBookmarksRoute
-from gotenberg_client._bookmarks.routes import SyncReadBookmarksRoute
-from gotenberg_client._bookmarks.routes import SyncWriteBookmarksRoute
 from gotenberg_client._chromium.routes import AsyncHtmlToPdfRoute
 from gotenberg_client._chromium.routes import AsyncMarkdownToPdfRoute
 from gotenberg_client._chromium.routes import AsyncScreenshotFromHtmlRoute
@@ -35,51 +29,11 @@ from gotenberg_client._health import AsyncHealthCheckApi
 from gotenberg_client._health import SyncHealthCheckApi
 from gotenberg_client._libreoffice.routes import AsyncOfficeDocumentToPdfRoute
 from gotenberg_client._libreoffice.routes import SyncOfficeDocumentToPdfRoute
-from gotenberg_client._merge.routes import AsyncMergePdfsRoute
-from gotenberg_client._merge.routes import SyncMergePdfsRoute
-from gotenberg_client._others.routes import AsyncEmbedRoute
-from gotenberg_client._others.routes import AsyncEncryptRoute
-from gotenberg_client._others.routes import AsyncFlattenRoute
-from gotenberg_client._others.routes import AsyncOptimizeRoute
-from gotenberg_client._others.routes import AsyncRotateRoute
-from gotenberg_client._others.routes import AsyncSplitRoute
-from gotenberg_client._others.routes import AsyncStampRoute
-from gotenberg_client._others.routes import AsyncWatermarkRoute
-from gotenberg_client._others.routes import SyncEmbedRoute
-from gotenberg_client._others.routes import SyncEncryptRoute
-from gotenberg_client._others.routes import SyncFlattenRoute
-from gotenberg_client._others.routes import SyncOptimizeRoute
-from gotenberg_client._others.routes import SyncRotateRoute
-from gotenberg_client._others.routes import SyncSplitRoute
-from gotenberg_client._others.routes import SyncStampRoute
-from gotenberg_client._others.routes import SyncWatermarkRoute
-from gotenberg_client._pdfa_ua.routes import AsyncConvertToArchiveFormatRoute
-from gotenberg_client._pdfa_ua.routes import SyncConvertToArchiveFormatRoute
-from gotenberg_client._pdfmetadata.routes import AsyncReadPdfMetadataRoute
-from gotenberg_client._pdfmetadata.routes import AsyncWritePdfMetadataRoute
-from gotenberg_client._pdfmetadata.routes import SyncReadPdfMetadataRoute
-from gotenberg_client._pdfmetadata.routes import SyncWritePdfMetadataRoute
 from gotenberg_client._version import AsyncVersionApi
 from gotenberg_client._version import SyncVersionApi
 from tests.utils import ensure_gotenberg_healthy
 
 logger = logging.getLogger("gotenberg-client.tests")
-
-# Tests for the v1 PDF-operation routes, which are deleted along with those packages in Task 11
-collect_ignore = [
-    "test_bookmarks.py",
-    "test_convert_pdf_a.py",
-    "test_embed.py",
-    "test_encrypt.py",
-    "test_flatten.py",
-    "test_merge.py",
-    "test_metadata.py",
-    "test_optimize.py",
-    "test_rotate.py",
-    "test_split.py",
-    "test_stamp.py",
-    "test_watermark.py",
-]
 
 
 def is_responsive(url):
@@ -393,55 +347,6 @@ def ods_sample_file(sample_directory: Path) -> Path:
     return sample_directory / "sample.ods"
 
 
-@pytest.fixture(scope="session")
-def pdf_sample_one_file(sample_directory: Path) -> Path:
-    """
-    Fixture to provide the path to the first PDF sample file.
-
-    Args:
-        sample_directory (Path): Directory containing sample files
-
-    Returns:
-        Path: Path to the first PDF sample file
-    """
-    return sample_directory / "sample1.pdf"
-
-
-@pytest.fixture(scope="session")
-def output_file_save_directory() -> Path:
-    """
-    Fixture to provide the directory path for saving output files during testing.
-
-    Returns:
-        Path: Path to the directory where output files will be saved
-    """
-    return Path(__file__).parent.resolve() / "outputs"
-
-
-@pytest.fixture(scope="session")
-def save_output_files(output_file_save_directory: Path) -> bool:
-    val = True
-    if val:
-        shutil.rmtree(output_file_save_directory, ignore_errors=True)
-        output_file_save_directory.mkdir()
-    return val
-
-
-@pytest.fixture
-def output_saver_factory(request, save_output_files: bool, output_file_save_directory: Path):  # noqa: FBT001
-    def _save_the_item(response: GotenbergResponse, extra: str = ""):  # noqa: ARG001
-        if save_output_files:
-            extension_mapping = {
-                "application/zip": ".zip",
-                "application/pdf": ".pdf",
-                "image/png": ".png",
-            }
-            extension = extension_mapping[response.headers["Content-Type"]]
-            (output_file_save_directory / f"{request.node.originalname}{extension}").write_bytes(response.content)
-
-    return _save_the_item
-
-
 # TODO: @pytest_asyncio.fixture(loop_scope="session", scope="session") so the client lives for the session
 @pytest.fixture
 def sync_client(gotenberg_host: str) -> Generator[SyncGotenbergClient, None, None]:
@@ -526,28 +431,6 @@ async def async_office_to_pdf_route(
 
 
 @pytest.fixture
-def sync_merge_pdfs_route(sync_client: SyncGotenbergClient) -> SyncMergePdfsRoute:
-    return sync_client.merge.merge()
-
-
-@pytest.fixture
-async def async_merge_pdfs_route(async_client: AsyncGotenbergClient) -> AsyncMergePdfsRoute:
-    return async_client.merge.merge()
-
-
-@pytest.fixture
-def sync_convert_pdfs_route(sync_client: SyncGotenbergClient) -> SyncConvertToArchiveFormatRoute:
-    return sync_client.pdf_convert.to_pdfa()
-
-
-@pytest.fixture
-async def async_convert_pdfs_route(
-    async_client: AsyncGotenbergClient,
-) -> AsyncConvertToArchiveFormatRoute:
-    return async_client.pdf_convert.to_pdfa()
-
-
-@pytest.fixture
 def gotenberg_healthy(gotenberg_host: str) -> None:
     ensure_gotenberg_healthy(gotenberg_host)
 
@@ -600,134 +483,6 @@ async def async_screenshot_markdown_route(
     async_client: AsyncGotenbergClient,
 ) -> AsyncScreenshotFromMarkdownRoute:
     return async_client.chromium.screenshot_markdown()
-
-
-@pytest.fixture
-def sync_read_pdf_metadata_route(sync_client: SyncGotenbergClient) -> SyncReadPdfMetadataRoute:
-    return sync_client.metadata.read()
-
-
-@pytest.fixture
-async def async_read_pdf_metadata_route(
-    async_client: AsyncGotenbergClient,
-) -> AsyncReadPdfMetadataRoute:
-    return async_client.metadata.read()
-
-
-@pytest.fixture
-def sync_write_pdf_metadata_route(sync_client: SyncGotenbergClient) -> SyncWritePdfMetadataRoute:
-    return sync_client.metadata.write()
-
-
-@pytest.fixture
-async def async_write_pdf_metadata_route(
-    async_client: AsyncGotenbergClient,
-) -> AsyncWritePdfMetadataRoute:
-    return async_client.metadata.write()
-
-
-@pytest.fixture
-def sync_flatten_route(sync_client: SyncGotenbergClient) -> SyncFlattenRoute:
-    return sync_client.flatten.flatten()
-
-
-@pytest.fixture
-async def async_flatten_route(async_client: AsyncGotenbergClient) -> AsyncFlattenRoute:
-    return async_client.flatten.flatten()
-
-
-@pytest.fixture
-def sync_optimize_route(sync_client: SyncGotenbergClient) -> SyncOptimizeRoute:
-    return sync_client.optimize.optimize()
-
-
-@pytest.fixture
-async def async_optimize_route(async_client: AsyncGotenbergClient) -> AsyncOptimizeRoute:
-    return async_client.optimize.optimize()
-
-
-@pytest.fixture
-def sync_split_route(sync_client: SyncGotenbergClient) -> SyncSplitRoute:
-    return sync_client.split.split()
-
-
-@pytest.fixture
-async def async_split_route(async_client: AsyncGotenbergClient) -> AsyncSplitRoute:
-    return async_client.split.split()
-
-
-@pytest.fixture
-def sync_watermark_route(sync_client: SyncGotenbergClient) -> SyncWatermarkRoute:
-    return sync_client.watermark.watermark()
-
-
-@pytest.fixture
-async def async_watermark_route(async_client: AsyncGotenbergClient) -> AsyncWatermarkRoute:
-    return async_client.watermark.watermark()
-
-
-@pytest.fixture
-def sync_stamp_route(sync_client: SyncGotenbergClient) -> SyncStampRoute:
-    return sync_client.stamp.stamp()
-
-
-@pytest.fixture
-async def async_stamp_route(async_client: AsyncGotenbergClient) -> AsyncStampRoute:
-    return async_client.stamp.stamp()
-
-
-@pytest.fixture
-def sync_rotate_route(sync_client: SyncGotenbergClient) -> SyncRotateRoute:
-    return sync_client.rotate.rotate()
-
-
-@pytest.fixture
-async def async_rotate_route(async_client: AsyncGotenbergClient) -> AsyncRotateRoute:
-    return async_client.rotate.rotate()
-
-
-@pytest.fixture
-def sync_encrypt_route(sync_client: SyncGotenbergClient) -> SyncEncryptRoute:
-    return sync_client.encrypt.encrypt()
-
-
-@pytest.fixture
-async def async_encrypt_route(async_client: AsyncGotenbergClient) -> AsyncEncryptRoute:
-    return async_client.encrypt.encrypt()
-
-
-@pytest.fixture
-def sync_embed_route(sync_client: SyncGotenbergClient) -> SyncEmbedRoute:
-    return sync_client.embed.embed()
-
-
-@pytest.fixture
-async def async_embed_route(async_client: AsyncGotenbergClient) -> AsyncEmbedRoute:
-    return async_client.embed.embed()
-
-
-@pytest.fixture
-def sync_read_bookmarks_route(sync_client: SyncGotenbergClient) -> SyncReadBookmarksRoute:
-    return sync_client.bookmarks.read()
-
-
-@pytest.fixture
-async def async_read_bookmarks_route(
-    async_client: AsyncGotenbergClient,
-) -> AsyncReadBookmarksRoute:
-    return async_client.bookmarks.read()
-
-
-@pytest.fixture
-def sync_write_bookmarks_route(sync_client: SyncGotenbergClient) -> SyncWriteBookmarksRoute:
-    return sync_client.bookmarks.write()
-
-
-@pytest.fixture
-async def async_write_bookmarks_route(
-    async_client: AsyncGotenbergClient,
-) -> AsyncWriteBookmarksRoute:
-    return async_client.bookmarks.write()
 
 
 @pytest.fixture

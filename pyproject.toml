@@ -289,8 +289,6 @@ testpaths = [ "tests" ]
 
 [tool.pytest_env]
 
-# SAVE_TEST_OUTPUT = 1
-
 [tool.coverage.run]
 source_pkgs = [ "gotenberg_client", "tests" ]
 omit = [
@@ -306,7 +304,6 @@ tests = [ "tests" ]
 [tool.coverage.report]
 exclude_lines = [
   "if __name__ == '__main__':",
-  "if SAVE_OUTPUTS:",
   "if TYPE_CHECKING:",
   "no cov",
 ]

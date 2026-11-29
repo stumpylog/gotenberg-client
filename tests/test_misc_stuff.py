@@ -19,6 +19,7 @@ from gotenberg_client import GotenbergClient
 from gotenberg_client import GotenbergResponse
 from gotenberg_client import HttpStatusError
 from gotenberg_client import MaxRetriesExceededError
+from gotenberg_client.stages import Merge
 
 if TYPE_CHECKING:
     from httpx import Request
@@ -33,9 +34,11 @@ class TestMiscFunctionality:
         sample_directory: Path,
     ):
         trace_id = str(uuid.uuid4())
-        route = sync_client.merge.merge()
         resp = (
-            route.merge([sample_directory / "z_first_merge.pdf", sample_directory / "a_merge_second.pdf"])
+            sync_client.pdf.pipe()
+            .add_file(sample_directory / "z_first_merge.pdf", name="1-first.pdf")
+            .add_file(sample_directory / "a_merge_second.pdf", name="2-second.pdf")
+            .add_stage(Merge())
             .trace_id(
                 trace_id,
             )
@@ -54,9 +57,11 @@ class TestMiscFunctionality:
         sample_directory: Path,
     ):
         filename = "my-cool-file"
-        route = sync_client.merge.merge()
         resp = (
-            route.merge([sample_directory / "z_first_merge.pdf", sample_directory / "a_merge_second.pdf"])
+            sync_client.pdf.pipe()
+            .add_file(sample_directory / "z_first_merge.pdf", name="1-first.pdf")
+            .add_file(sample_directory / "a_merge_second.pdf", name="2-second.pdf")
+            .add_stage(Merge())
             .output_filename(
                 filename,
             )
