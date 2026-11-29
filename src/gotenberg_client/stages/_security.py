@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: MPL-2.0
 from dataclasses import dataclass
+from dataclasses import field
 from pathlib import Path
 from typing import Literal
 
@@ -52,8 +53,8 @@ class Encrypt:
         permissions (EncryptPermissions | None): What a reader without the owner password may do.
     """
 
-    user_password: str | None = None
-    owner_password: str | None = None
+    user_password: str | None = field(default=None, repr=False)
+    owner_password: str | None = field(default=None, repr=False)
     algorithm: Literal["aes256", "aes128", "rc4-128", "rc4-40"] | None = None
     permissions: EncryptPermissions | None = None
 
@@ -86,7 +87,7 @@ class Decrypt:
         password (str | None): The password that opens the PDFs.
     """
 
-    password: str | None = None
+    password: str | None = field(default=None, repr=False)
 
     def to_stage(self, files: StageFiles) -> dict[str, JsonValue]:  # noqa: ARG002
         stage: dict[str, JsonValue] = {"op": "decrypt"}
@@ -123,9 +124,9 @@ class Sign:
         timestamp_url (str | None): An RFC 3161 timestamp authority to timestamp the signature with.
     """
 
-    certificate: Path | bytes
-    key: Path | bytes | None = None
-    certificate_password: str | None = None
+    certificate: Path | bytes = field(repr=False)
+    key: Path | bytes | None = field(default=None, repr=False)
+    certificate_password: str | None = field(default=None, repr=False)
     reason: str | None = None
     location: str | None = None
     contact_info: str | None = None

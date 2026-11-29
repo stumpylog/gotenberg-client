@@ -399,3 +399,20 @@ def test_files_add_called_once_per_upload() -> None:
 def test_stages_are_frozen() -> None:
     with pytest.raises(AttributeError):
         Optimize().dedup = False  # type: ignore[misc]
+
+
+@pytest.mark.parametrize(
+    "stage",
+    [
+        pytest.param(
+            Sign(b"SECRET-CERT-BYTES", key=b"SECRET-KEY-BYTES", certificate_password="SECRET-PW"),
+            id="sign-bytes",
+        ),
+        pytest.param(Sign(Path("/x/SECRET-PATH.p12"), certificate_password="SECRET-PW"), id="sign-path"),
+        pytest.param(stages.Encrypt(user_password="SECRET-PW", owner_password="SECRET-OWNER"), id="encrypt"),
+        pytest.param(stages.Decrypt("SECRET-PW"), id="decrypt"),
+    ],
+)
+def test_secrets_not_in_repr(stage: Stage) -> None:
+    text = repr(stage)
+    assert "SECRET" not in text
