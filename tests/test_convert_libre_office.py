@@ -11,8 +11,6 @@ import pytest
 from pytest_httpx import HTTPXMock
 
 from gotenberg_client import GotenbergClient
-from gotenberg_client import SingleFileResponse
-from gotenberg_client import ZipFileResponse
 from gotenberg_client._libreoffice.routes import AsyncOfficeDocumentToPdfRoute
 from gotenberg_client._utils import guess_mime_type_stdlib
 from gotenberg_client.options import InitialView
@@ -98,7 +96,6 @@ class TestLibreOfficeConvert:
         assert resp.status_code == HTTPStatus.OK
         assert "Content-Type" in resp.headers
         assert resp.headers["Content-Type"] == "application/zip"
-        assert isinstance(resp, ZipFileResponse)
         assert resp.is_zip
 
         resp.extract_to(tmp_path)
@@ -121,7 +118,6 @@ class TestLibreOfficeConvert:
         assert resp.status_code == HTTPStatus.OK
         assert "Content-Type" in resp.headers
         assert resp.headers["Content-Type"] == "application/zip"
-        assert isinstance(resp, ZipFileResponse)
         assert resp.is_zip
 
         resp.extract_to(tmp_path)
@@ -140,7 +136,7 @@ class TestLibreOfficeConvert:
         assert resp.status_code == HTTPStatus.OK
         assert "Content-Type" in resp.headers
         assert resp.headers["Content-Type"] == "application/pdf"
-        assert isinstance(resp, SingleFileResponse)
+        assert not resp.is_zip
 
     def test_libre_office_convert_std_lib_mime(
         self,

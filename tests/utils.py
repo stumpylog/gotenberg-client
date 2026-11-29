@@ -10,11 +10,10 @@ import httpx
 import pytest
 from pypdf import PdfReader
 
-from gotenberg_client.responses import SingleFileResponse
-from gotenberg_client.responses import ZipFileResponse
+from gotenberg_client.responses import GotenbergResponse
 
 
-def verify_basic_response_values_pdf(response: SingleFileResponse | ZipFileResponse) -> None:
+def verify_basic_response_values_pdf(response: GotenbergResponse) -> None:
     assert response.status_code == HTTPStatus.OK
     assert "Content-Type" in response.headers
     assert response.headers["Content-Type"] == "application/pdf"

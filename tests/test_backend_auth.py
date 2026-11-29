@@ -18,7 +18,7 @@ import requests
 import requests.auth
 
 from gotenberg_client import AsyncGotenbergClient
-from gotenberg_client import SingleFileResponse
+from gotenberg_client import GotenbergResponse
 from gotenberg_client import SyncGotenbergClient
 
 _HOST = "https://gotenberg.invalid"
@@ -141,7 +141,7 @@ def _configure(route, basic_html_file):
 
 
 def _assert_response(response):
-    assert isinstance(response, SingleFileResponse)
+    assert isinstance(response, GotenbergResponse)
     assert response.content == _PDF
     assert response.status_code == 200
 

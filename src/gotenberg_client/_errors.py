@@ -58,7 +58,16 @@ class MaxRetriesExceededError(BaseClientError):
 
 class CannotExtractHereError(BaseClientError):
     """
-    Raised when extraction of a ZipFileResponse cannot be performed at the specified location.
+    Raised when extraction of a ZIP response cannot be performed at the specified location.
+    """
+
+
+class WrongResponseKindError(BaseClientError):
+    """
+    Raised when a response is accessed as the wrong kind.
+
+    For example, asking a ZIP response for its single file, or a single file response for its ZIP members.
+    The kind is decided only by the response's ``Content-Type``.
     """
 
 

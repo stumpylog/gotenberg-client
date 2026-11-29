@@ -13,9 +13,8 @@ import httpx
 import pytest
 
 from gotenberg_client import AsyncGotenbergClient
-from gotenberg_client import SingleFileResponse
+from gotenberg_client import GotenbergResponse
 from gotenberg_client import SyncGotenbergClient
-from gotenberg_client import ZipFileResponse
 from gotenberg_client._bookmarks.routes import AsyncReadBookmarksRoute
 from gotenberg_client._bookmarks.routes import AsyncWriteBookmarksRoute
 from gotenberg_client._bookmarks.routes import SyncReadBookmarksRoute
@@ -414,7 +413,7 @@ def save_output_files(output_file_save_directory: Path) -> bool:
 
 @pytest.fixture
 def output_saver_factory(request, save_output_files: bool, output_file_save_directory: Path):  # noqa: FBT001
-    def _save_the_item(response: SingleFileResponse | ZipFileResponse, extra: str = ""):  # noqa: ARG001
+    def _save_the_item(response: GotenbergResponse, extra: str = ""):  # noqa: ARG001
         if save_output_files:
             extension_mapping = {
                 "application/zip": ".zip",
@@ -422,7 +421,7 @@ def output_saver_factory(request, save_output_files: bool, output_file_save_dire
                 "image/png": ".png",
             }
             extension = extension_mapping[response.headers["Content-Type"]]
-            response.to_file(output_file_save_directory / f"{request.node.originalname}{extension}")
+            (output_file_save_directory / f"{request.node.originalname}{extension}").write_bytes(response.content)
 
     return _save_the_item
 

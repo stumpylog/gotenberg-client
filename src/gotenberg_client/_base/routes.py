@@ -26,8 +26,7 @@ from gotenberg_client._http_backends._protocols import ResponseProtocol
 from gotenberg_client._http_backends._protocols import SyncClientProtocol
 from gotenberg_client._typing_compat import Self
 from gotenberg_client._utils import guess_mime_type
-from gotenberg_client.responses import SingleFileResponse
-from gotenberg_client.responses import ZipFileResponse
+from gotenberg_client.responses import GotenbergResponse
 
 
 class BaseRoute(ABC, Generic[ClientT]):
@@ -129,15 +128,15 @@ class BaseRoute(ABC, Generic[ClientT]):
     @abstractmethod
     def run(
         self,
-    ) -> SingleFileResponse | ZipFileResponse | Coroutine[Any, Any, SingleFileResponse | ZipFileResponse]:
+    ) -> GotenbergResponse | Coroutine[Any, Any, GotenbergResponse]:
         """
         Execute the API request to Gotenberg and process the response.
 
         This method sends the configured request to the Gotenberg service and returns
-        an appropriate response object based on the content type of the response.
+        the response, which is a single file or a ZIP archive depending on its Content-Type.
 
         Returns:
-            SingleFileResponse, ZipFileResponse, or Coroutine: A response object containing
+            GotenbergResponse or Coroutine: A response object containing
                 the result from Gotenberg, or a coroutine that will return such an object.
 
         Raises:
@@ -151,7 +150,7 @@ class BaseRoute(ABC, Generic[ClientT]):
         max_retry_count: int = 5,
         initial_retry_wait: float = 5.0,
         retry_scale: float = 2.0,
-    ) -> SingleFileResponse | ZipFileResponse | Coroutine[Any, Any, SingleFileResponse | ZipFileResponse]:
+    ) -> GotenbergResponse | Coroutine[Any, Any, GotenbergResponse]:
         """
         Execute the API request with automatic retries and process the response.
 
@@ -164,7 +163,7 @@ class BaseRoute(ABC, Generic[ClientT]):
             retry_scale (float or int, optional): Multiplier for wait time after each attempt. Defaults to 2.0.
 
         Returns:
-            SingleFileResponse, ZipFileResponse, or Coroutine: A response object containing
+            GotenbergResponse or Coroutine: A response object containing
                 the result from Gotenberg, or a coroutine that will return such an object.
 
         Raises:
@@ -430,23 +429,21 @@ class SyncBaseRoute(BaseRoute[SyncClientProtocol], AbstractContextManager):
 
         raise UnreachableCodeError  # pragma: no cover
 
-    def run(self) -> SingleFileResponse | ZipFileResponse:
+    def run(self) -> GotenbergResponse:
         """
         Execute the API request to Gotenberg and process the response.
 
-        Sends the request and returns an appropriate response object based on the
-        content type of the response (either SingleFileResponse or ZipFileResponse).
+        Sends the request and returns the response, which is a single file or a ZIP
+        archive depending on its Content-Type.
 
         Returns:
-            SingleFileResponse or ZipFileResponse: A response object containing the result.
+            GotenbergResponse: A response object containing the result.
 
         Raises:
             HttpStatusError: Any HTTP errors from the client will be raised.
         """
         response = self._post_data()
-        if "Content-Type" in response.headers and response.headers["Content-Type"] == "application/zip":
-            return ZipFileResponse(response.status_code, response.headers, response.content)
-        return SingleFileResponse(response.status_code, response.headers, response.content)
+        return GotenbergResponse(response.status_code, response.headers, response.content)
 
     def run_with_retry(
         self,
@@ -454,7 +451,7 @@ class SyncBaseRoute(BaseRoute[SyncClientProtocol], AbstractContextManager):
         max_retry_count: int = 5,
         initial_retry_wait: float = 5.0,
         retry_scale: float = 2.0,
-    ) -> SingleFileResponse | ZipFileResponse:
+    ) -> GotenbergResponse:
         """
         Execute the API request with retries and process the response.
 
@@ -467,7 +464,7 @@ class SyncBaseRoute(BaseRoute[SyncClientProtocol], AbstractContextManager):
             retry_scale (float or int, optional): Multiplier for wait time after each attempt. Defaults to 2.0.
 
         Returns:
-            SingleFileResponse or ZipFileResponse: A response object containing the result.
+            GotenbergResponse: A response object containing the result.
 
         Raises:
             MaxRetriesExceededError: If all retry attempts fail with server errors.
@@ -478,9 +475,7 @@ class SyncBaseRoute(BaseRoute[SyncClientProtocol], AbstractContextManager):
             initial_retry_wait=initial_retry_wait,
             retry_scale=retry_scale,
         )
-        if "Content-Type" in response.headers and response.headers["Content-Type"] == "application/zip":
-            return ZipFileResponse(response.status_code, response.headers, response.content)
-        return SingleFileResponse(response.status_code, response.headers, response.content)
+        return GotenbergResponse(response.status_code, response.headers, response.content)
 
 
 class AsyncBaseRoute(BaseRoute[AsyncClientProtocol], AbstractAsyncContextManager):
@@ -601,23 +596,21 @@ class AsyncBaseRoute(BaseRoute[AsyncClientProtocol], AbstractAsyncContextManager
 
         raise UnreachableCodeError  # pragma: no cover
 
-    async def run(self) -> SingleFileResponse | ZipFileResponse:
+    async def run(self) -> GotenbergResponse:
         """
         Execute the asynchronous API request and process the response.
 
-        Sends the request asynchronously and returns an appropriate response object
-        based on the content type of the response.
+        Sends the request asynchronously and returns the response, which is a single
+        file or a ZIP archive depending on its Content-Type.
 
         Returns:
-            SingleFileResponse or ZipFileResponse: A response object containing the result.
+            GotenbergResponse: A response object containing the result.
 
         Raises:
             HttpStatusError: Any HTTP errors from the client will be raised.
         """
         response = await self._post_data()
-        if "Content-Type" in response.headers and response.headers["Content-Type"] == "application/zip":
-            return ZipFileResponse(response.status_code, response.headers, response.content)
-        return SingleFileResponse(response.status_code, response.headers, response.content)
+        return GotenbergResponse(response.status_code, response.headers, response.content)
 
     async def run_with_retry(
         self,
@@ -625,7 +618,7 @@ class AsyncBaseRoute(BaseRoute[AsyncClientProtocol], AbstractAsyncContextManager
         max_retry_count: int = 5,
         initial_retry_wait: float = 5.0,
         retry_scale: float = 2.0,
-    ) -> SingleFileResponse | ZipFileResponse:
+    ) -> GotenbergResponse:
         """
         Execute the asynchronous API request with retries and process the response.
 
@@ -638,7 +631,7 @@ class AsyncBaseRoute(BaseRoute[AsyncClientProtocol], AbstractAsyncContextManager
             retry_scale (float or int, optional): Multiplier for wait time after each attempt. Defaults to 2.0.
 
         Returns:
-            SingleFileResponse or ZipFileResponse: A response object containing the result.
+            GotenbergResponse: A response object containing the result.
 
         Raises:
             MaxRetriesExceededError: If all retry attempts fail with server errors.
@@ -649,6 +642,4 @@ class AsyncBaseRoute(BaseRoute[AsyncClientProtocol], AbstractAsyncContextManager
             initial_retry_wait=initial_retry_wait,
             retry_scale=retry_scale,
         )
-        if "Content-Type" in response.headers and response.headers["Content-Type"] == "application/zip":
-            return ZipFileResponse(response.status_code, response.headers, response.content)
-        return SingleFileResponse(response.status_code, response.headers, response.content)
+        return GotenbergResponse(response.status_code, response.headers, response.content)
