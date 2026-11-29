@@ -50,6 +50,8 @@ from gotenberg_client._others import SyncRotateApi
 from gotenberg_client._others import SyncSplitApi
 from gotenberg_client._others import SyncStampApi
 from gotenberg_client._others import SyncWatermarkApi
+from gotenberg_client._pdf import AsyncPdfApi
+from gotenberg_client._pdf import SyncPdfApi
 from gotenberg_client._pdfa_ua import AsyncPdfAApi
 from gotenberg_client._pdfa_ua import SyncPdfAApi
 from gotenberg_client._pdfmetadata import AsyncPdfMetadataApi
@@ -123,6 +125,11 @@ class BaseGotenbergClient(ABC, Generic[ClientT, SyncOrAsyncApiT]):
     @property
     @abstractmethod
     def libre_office(self) -> SyncOrAsyncApiT:  # pragma: no cover
+        pass
+
+    @property
+    @abstractmethod
+    def pdf(self) -> SyncOrAsyncApiT:  # pragma: no cover
         pass
 
     @property
@@ -326,6 +333,14 @@ class SyncGotenbergClient(AbstractContextManager, BaseGotenbergClient[SyncClient
         return SyncLibreOfficeApi(self._client, self._log)
 
     @property
+    def pdf(self) -> SyncPdfApi:
+        """
+        Returns a new instance for interacting with the
+        [PDF](https://gotenberg.dev/docs/pdf) routes that work on PDFs you already have, such as pipe
+        """
+        return SyncPdfApi(self._client, self._log)
+
+    @property
     def pdf_convert(self) -> SyncPdfAApi:
         """
         Returns a new instance for interacting with
@@ -518,6 +533,14 @@ class AsyncGotenbergClient(AbstractAsyncContextManager, BaseGotenbergClient[Asyn
         for the conversion of a variety of office documents into PDFs
         """
         return AsyncLibreOfficeApi(self._client, self._log)
+
+    @property
+    def pdf(self) -> AsyncPdfApi:
+        """
+        Returns a new instance for interacting with the
+        [PDF](https://gotenberg.dev/docs/pdf) routes that work on PDFs you already have, such as pipe
+        """
+        return AsyncPdfApi(self._client, self._log)
 
     @property
     def pdf_convert(self) -> AsyncPdfAApi:

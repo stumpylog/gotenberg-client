@@ -401,6 +401,41 @@ Set PDF viewer preferences that are embedded into the output PDF by LibreOffice.
 
 The LibreOffice route also takes `.download_from()` for URL-based input. See [Download From](#download-from).
 
+## PDF Pipe
+
+[Gotenberg Documentation](https://gotenberg.dev/docs/pdf/pipe)
+
+Runs [stages](#stages) on PDFs you already have, such as merge, split, stamp, encrypt, remediate or render. Gotenberg requires at least one stage, so `run()` raises `ValueError` before sending anything when none was added.
+
+| Gotenberg Option | Route Configuration             | Python Type                 | Notes                                                                       |
+| ---------------- | ------------------------------- | --------------------------- | --------------------------------------------------------------------------- |
+|                  | `.add_file()`                   | `Path`, `bytes`, `BinaryIO` | `name=` is required for `bytes` and `BinaryIO`, and overrides a path's name |
+|                  | `.add_files()`                  | `Iterable[Path]`            | Each uploads under its own file name                                        |
+| `stages`         | `.add_stage()`, `.add_stages()` | `Stage`, `Iterable[Stage]`  | Required, see [Stages](#stages)                                             |
+| `archives`       | `.archives()`                   | `list[Path]`                | See [Archives and Download From](#archives-and-download-from)               |
+| `downloadFrom`   | `.download_from()`              | `list[DownloadFromUrl]`     | See [Download From](#download-from)                                         |
+
+The client uploads every input under exactly the name you give it and never reorders or renames them. Gotenberg orders the inputs, and so the order a `Merge` stage joins them in, by the alphanumeric upload name. Pass `name=` (for example `1-report.pdf` and `2-annex.pdf`) to control the order, it is the only way to. Two inputs with the same name raise `ValueError` when the second is added, and so does a name that begins with `stage-`, a number and a dash, which is reserved for the files stages upload.
+
+The response is a single file or a ZIP, depending on the stages, so call `.single()` or `.files()` to match. A `Merge` gives one PDF, a `Split` into several parts or a `Render` after other stages gives a ZIP.
+
+```python
+from pathlib import Path
+
+from gotenberg_client import GotenbergClient
+from gotenberg_client.stages import Merge
+
+with GotenbergClient("http://localhost:3000") as client:
+    response = (
+        client.pdf.pipe()
+        .add_file(Path("report.pdf"), name="1-report.pdf")
+        .add_file(Path("annex.pdf"), name="2-annex.pdf")
+        .add_stage(Merge())
+        .run()
+    )
+    Path("merged.pdf").write_bytes(response.single())
+```
+
 ## Convert into PDF/A & PDF/UA
 
 [Gotenberg Documentation](https://gotenberg.dev/docs/routes#convert-into-pdfa--pdfua-route)
