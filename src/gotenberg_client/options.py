@@ -124,27 +124,41 @@ class Measurement:
 
 
 @enum.unique
-class PdfAFormat(enum.Enum):
+class PdfAFormat(StrEnum):
     """
-    Represents different PDF/A archival formats supported by Gotenberg.
+    Represents the PDF/A archival formats supported by Gotenberg 9.
+
+    The value of each member is the name Gotenberg expects on the wire. The v1 routes accept
+    only A1b, A2b and A3b, the Gotenberg 9 `remediate` stage accepts all eleven.
 
     Documentation:
-      - https://gotenberg.dev/docs/routes#pdfa-chromium
-      - https://gotenberg.dev/docs/routes#pdfa-libreoffice
-      - https://gotenberg.dev/docs/routes#convert-into-pdfa--pdfua-route
-      - https://gotenberg.dev/docs/routes#merge-pdfs-route
+      - https://gotenberg.dev/docs/pdf/remediate
 
     Attributes:
-        A1a: PDF/A-1a (deprecated).
+        A1a: PDF/A-1a (deprecated for the v1 routes).
         A1b: PDF/A-1b.
+        A2a: PDF/A-2a.
         A2b: PDF/A-2b.
+        A2u: PDF/A-2u.
+        A3a: PDF/A-3a.
         A3b: PDF/A-3b.
+        A3u: PDF/A-3u.
+        A4: PDF/A-4.
+        A4e: PDF/A-4e.
+        A4f: PDF/A-4f.
     """
 
-    A1a = enum.auto()
-    A1b = enum.auto()
-    A2b = enum.auto()
-    A3b = enum.auto()
+    A1a = "PDF/A-1a"
+    A1b = "PDF/A-1b"
+    A2a = "PDF/A-2a"
+    A2b = "PDF/A-2b"
+    A2u = "PDF/A-2u"
+    A3a = "PDF/A-3a"
+    A3b = "PDF/A-3b"
+    A3u = "PDF/A-3u"
+    A4 = "PDF/A-4"
+    A4e = "PDF/A-4e"
+    A4f = "PDF/A-4f"
 
     def to_form(self) -> dict[str, str]:
         """
@@ -153,17 +167,9 @@ class PdfAFormat(enum.Enum):
         Returns:
             A dictionary containing a single key-value pair with the key "pdfa" and the corresponding format name
             as the value.
-            If the format is not supported (e.g., A1a), raises an Exception.
+            If the format is the deprecated A1a, warns and returns an empty dictionary.
         """
 
-        format_mapping: Final[dict[PdfAFormat, str]] = {
-            PdfAFormat.A1a: "PDF/A-1a",  # Include deprecated format with warning
-            PdfAFormat.A1b: "PDF/A-1b",
-            PdfAFormat.A2b: "PDF/A-2b",
-            PdfAFormat.A3b: "PDF/A-3b",
-        }
-
-        format_name = format_mapping[self]
         # Warn about deprecated format usage (ideally move outside this method)
         if self is PdfAFormat.A1a:
             import warnings  # noqa: PLC0415
@@ -174,7 +180,79 @@ class PdfAFormat(enum.Enum):
                 stacklevel=2,
             )
             return {}
-        return {"pdfa": format_name}
+        return {"pdfa": self.value}  # type: ignore[misc]
+
+
+@enum.unique
+class PdfUaFormat(StrEnum):
+    """
+    The PDF/UA accessibility profiles Gotenberg 9 can remediate to.
+
+    Documentation:
+      - https://gotenberg.dev/docs/pdf/remediate
+
+    Attributes:
+        UA1: PDF/UA-1.
+        UA2: PDF/UA-2.
+    """
+
+    UA1 = "PDF/UA-1"
+    UA2 = "PDF/UA-2"
+
+
+@enum.unique
+class FacturXLevel(StrEnum):
+    """
+    The Factur-X conformance levels, used when the `remediate` stage embeds an invoice XML.
+
+    Documentation:
+      - https://gotenberg.dev/docs/pdf/remediate
+    """
+
+    MINIMUM = "MINIMUM"
+    BASIC_WL = "BASIC WL"
+    BASIC = "BASIC"
+    EN_16931 = "EN 16931"
+    EXTENDED = "EXTENDED"
+    XRECHNUNG = "XRECHNUNG"
+
+
+@enum.unique
+class StampFont(StrEnum):
+    """
+    The 14 standard PDF fonts the `stamp-text` stage can draw with.
+
+    Documentation:
+      - https://gotenberg.dev/docs/pdf/stamp-text
+    """
+
+    HELVETICA = "Helvetica"
+    HELVETICA_BOLD = "Helvetica-Bold"
+    HELVETICA_OBLIQUE = "Helvetica-Oblique"
+    HELVETICA_BOLD_OBLIQUE = "Helvetica-BoldOblique"
+    TIMES_ROMAN = "Times-Roman"
+    TIMES_BOLD = "Times-Bold"
+    TIMES_ITALIC = "Times-Italic"
+    TIMES_BOLD_ITALIC = "Times-BoldItalic"
+    COURIER = "Courier"
+    COURIER_BOLD = "Courier-Bold"
+    COURIER_OBLIQUE = "Courier-Oblique"
+    COURIER_BOLD_OBLIQUE = "Courier-BoldOblique"
+    SYMBOL = "Symbol"
+    ZAPF_DINGBATS = "ZapfDingbats"
+
+
+@enum.unique
+class RenderFormat(StrEnum):
+    """
+    The image formats the `render` stage can draw pages as.
+
+    Documentation:
+      - https://gotenberg.dev/docs/pdf/render
+    """
+
+    PNG = "png"
+    JPEG = "jpeg"
 
 
 @enum.unique

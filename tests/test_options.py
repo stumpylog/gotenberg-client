@@ -1,16 +1,22 @@
 # SPDX-FileCopyrightText: 2025-present Trenton H <rda0128ou@mozmail.com>
 #
 # SPDX-License-Identifier: MPL-2.0
+import enum
+
 import pytest
 
 from gotenberg_client.options import CookieJar
 from gotenberg_client.options import DownloadFromUrl
+from gotenberg_client.options import FacturXLevel
 from gotenberg_client.options import Measurement
 from gotenberg_client.options import MeasurementUnitType
 from gotenberg_client.options import PageMarginsType
 from gotenberg_client.options import PageOrientation
 from gotenberg_client.options import PageSize
 from gotenberg_client.options import PdfAFormat
+from gotenberg_client.options import PdfUaFormat
+from gotenberg_client.options import RenderFormat
+from gotenberg_client.options import StampFont
 
 
 class TestMeasurement:
@@ -273,3 +279,57 @@ class TestPageOrientation:
     )
     def test_to_form(self, orientation: PageOrientation, expected: dict[str, str]) -> None:
         assert orientation.to_form() == expected
+
+
+class TestV9Enums:
+    @pytest.mark.parametrize(
+        ("member", "wire"),
+        [
+            (PdfAFormat.A1a, "PDF/A-1a"),
+            (PdfAFormat.A1b, "PDF/A-1b"),
+            (PdfAFormat.A2a, "PDF/A-2a"),
+            (PdfAFormat.A2b, "PDF/A-2b"),
+            (PdfAFormat.A2u, "PDF/A-2u"),
+            (PdfAFormat.A3a, "PDF/A-3a"),
+            (PdfAFormat.A3b, "PDF/A-3b"),
+            (PdfAFormat.A3u, "PDF/A-3u"),
+            (PdfAFormat.A4, "PDF/A-4"),
+            (PdfAFormat.A4e, "PDF/A-4e"),
+            (PdfAFormat.A4f, "PDF/A-4f"),
+            (PdfUaFormat.UA1, "PDF/UA-1"),
+            (PdfUaFormat.UA2, "PDF/UA-2"),
+            (FacturXLevel.MINIMUM, "MINIMUM"),
+            (FacturXLevel.BASIC_WL, "BASIC WL"),
+            (FacturXLevel.BASIC, "BASIC"),
+            (FacturXLevel.EN_16931, "EN 16931"),
+            (FacturXLevel.EXTENDED, "EXTENDED"),
+            (FacturXLevel.XRECHNUNG, "XRECHNUNG"),
+            (RenderFormat.PNG, "png"),
+            (RenderFormat.JPEG, "jpeg"),
+        ],
+    )
+    def test_wire_values(self, member: enum.Enum, wire: str) -> None:
+        assert member.value == wire
+
+    def test_pdfa_has_eleven_levels(self) -> None:
+        assert len(PdfAFormat) == 11
+
+    def test_stamp_font_is_the_14_standard_fonts(self) -> None:
+        assert sorted(f.value for f in StampFont) == sorted(
+            [
+                "Helvetica",
+                "Helvetica-Bold",
+                "Helvetica-Oblique",
+                "Helvetica-BoldOblique",
+                "Times-Roman",
+                "Times-Bold",
+                "Times-Italic",
+                "Times-BoldItalic",
+                "Courier",
+                "Courier-Bold",
+                "Courier-Oblique",
+                "Courier-BoldOblique",
+                "Symbol",
+                "ZapfDingbats",
+            ],
+        )
