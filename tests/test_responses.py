@@ -46,6 +46,20 @@ def test_single_on_zip_raises_wrong_kind_with_file_count_in_message() -> None:
         resp.single()
 
 
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param(b"", id="empty-body"),
+        pytest.param(b"not a zip at all", id="garbage-bytes"),
+    ],
+)
+def test_single_on_unreadable_zip_still_raises_wrong_kind(body: bytes) -> None:
+    resp = GotenbergResponse(200, {"Content-Type": "application/zip"}, body)
+
+    with pytest.raises(WrongResponseKindError):
+        resp.single()
+
+
 def test_files_on_zip_returns_name_to_bytes() -> None:
     resp = _zip_response({"three.pdf": _PDF, "three_1.png": _PNG})
 

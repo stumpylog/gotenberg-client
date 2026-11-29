@@ -228,9 +228,14 @@ class GotenbergResponse:
             WrongResponseKindError: If the response is a ZIP archive.
         """
         if self.is_zip:
-            with zipfile.ZipFile(BytesIO(self.content), mode="r") as zipref:
-                count = sum(1 for info in zipref.infolist() if not info.is_dir())
-            msg = f"Response is a ZIP archive of {count} files, not a single file; use files() instead"
+            try:
+                with zipfile.ZipFile(BytesIO(self.content), mode="r") as zipref:
+                    count = sum(1 for info in zipref.infolist() if not info.is_dir())
+            except zipfile.BadZipFile:
+                # The member count is only for the message; an unreadable body is still the wrong kind
+                msg = "Response is a ZIP archive (unreadable), not a single file; use files() instead"
+            else:
+                msg = f"Response is a ZIP archive of {count} files, not a single file; use files() instead"
             raise WrongResponseKindError(msg)
         return bytes(self.content)
 
