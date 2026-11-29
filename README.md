@@ -231,10 +231,13 @@ All routes follow the same pattern:
 2. Configure options the route supports
 3. Call `.run()` and receive your result
 
-Responses are either a `SingleFileResponse` or `ZipFileResponse`, each providing:
+Every route returns a `GotenbergResponse`. Whether it holds a single file (a PDF or an image) or a ZIP archive is decided by the response's `Content-Type`, which `is_zip` reports. It provides:
 
-- `to_file(path)` -- write the result to disk
-- `extract_to(directory)` -- extract a ZIP result into a directory (ZipFileResponse only)
+- `single()` -- the bytes of a single file result (raises `WrongResponseKindError` on a ZIP)
+- `files()` -- a ZIP result's members as filename -> bytes (raises `WrongResponseKindError` on a single file)
+- `to_file(path)` -- write a single file result to disk
+- `extract_to(directory)` -- extract a ZIP result into a directory
+- `filename` -- the name Gotenberg gave the result, from `Content-Disposition`
 - Access to `headers`, `status_code`, and `content` from the underlying response
 
 ### Resource cleanup

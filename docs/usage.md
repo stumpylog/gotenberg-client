@@ -177,9 +177,9 @@ with GotenbergClient("http://localhost:3000") as client:
 ```
 
 Once all configuration is completed, call `.run()`. This sends the request to Gotenberg
-with all configured files and form data. It returns a `SingleFileResponse` (for a single
-PDF or image) or a `ZipFileResponse` (when multiple output files are produced), depending
-on the route and its configuration.
+with all configured files and form data. It returns a `GotenbergResponse`, holding either a single
+PDF or image (`single()`) or a ZIP archive when multiple output files are produced (`files()`),
+as reported by the response's `Content-Type` (`is_zip`).
 
 For more details, see the [routes](routes.md) page for a detailed breakdown of the
 implemented routes, and the linkage to the Gotenberg route documentation.

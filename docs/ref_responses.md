@@ -1,9 +1,6 @@
 # API Responses
 
-::: gotenberg_client.SingleFileResponse
-    handler: python
-
-::: gotenberg_client.ZipFileResponse
+::: gotenberg_client.GotenbergResponse
     handler: python
 
 ::: gotenberg_client.HealthStatus

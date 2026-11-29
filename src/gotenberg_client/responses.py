@@ -7,8 +7,10 @@ from collections.abc import Mapping
 from io import BytesIO
 from pathlib import Path
 from typing import TypedDict
+from urllib.parse import unquote
 
 from gotenberg_client._errors import CannotExtractHereError
+from gotenberg_client._errors import WrongResponseKindError
 
 
 class PdfMetadata(TypedDict, total=False):
@@ -69,14 +71,85 @@ class PdfMetadata(TypedDict, total=False):
     FileSize: str
 
 
-@dataclasses.dataclass(slots=True)
-class _BaseApiResponse:
-    """
-    Base response from the Gotenberg API containing standard HTTP response data.
+_ZIP_MEDIA_TYPE = "application/zip"
 
-    This class serves as the foundation for specific response types from the Gotenberg API.
-    It provides common attributes and functionality needed to process any API response,
-    including status code, headers, and raw content handling.
+
+def _content_disposition_params(value: str) -> dict[str, str]:
+    """
+    Split the parameters of a Content-Disposition header value into lowercased name -> value.
+
+    Values may be quoted strings (with backslash escapes) or bare tokens. The first occurrence of a name wins.
+    """
+    params: dict[str, str] = {}
+    length = len(value)
+    semi = value.find(";")
+    pos = length if semi < 0 else semi + 1
+    while pos < length:
+        eq = value.find("=", pos)
+        semi = value.find(";", pos)
+        if eq < 0:
+            break
+        if 0 <= semi < eq:
+            # A parameter without a value, skip it
+            pos = semi + 1
+            continue
+        name = value[pos:eq].strip().lower()
+        pos = eq + 1
+        while pos < length and value[pos] in " \t":
+            pos += 1
+        if pos < length and value[pos] == '"':
+            pos += 1
+            chars: list[str] = []
+            while pos < length and value[pos] != '"':
+                if value[pos] == "\\" and pos + 1 < length:
+                    pos += 1
+                chars.append(value[pos])
+                pos += 1
+            raw = "".join(chars)
+            semi = value.find(";", pos)
+            pos = length if semi < 0 else semi + 1
+        else:
+            semi = value.find(";", pos)
+            stop = length if semi < 0 else semi
+            raw = value[pos:stop].strip()
+            pos = stop + 1
+        params.setdefault(name, raw)
+    return params
+
+
+def _parse_content_disposition_filename(value: str) -> str | None:
+    """
+    Extract the filename from a Content-Disposition header value, per RFC 6266.
+
+    The extended ``filename*`` parameter (RFC 5987, ``charset'lang'percent-encoded``) is preferred
+    over the plain ``filename`` parameter, which Gotenberg sends as an ASCII fallback.
+    """
+    params = _content_disposition_params(value)
+
+    extended = params.get("filename*")
+    if extended is not None:
+        charset, sep, rest = extended.partition("'")
+        _, sep2, encoded = rest.partition("'")
+        if sep and sep2:
+            try:
+                return unquote(encoded, encoding=charset or "utf-8", errors="strict")
+            except (LookupError, UnicodeDecodeError):
+                pass
+
+    return params.get("filename")
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class GotenbergResponse:
+    """
+    A response from the Gotenberg API.
+
+    Gotenberg answers either a single file (a PDF, or an image when the only stage is ``render``) or a ZIP
+    archive holding several files. Which one is decided only by the response's ``Content-Type``, never by
+    the request: for example a split that yields one part answers a PDF.
+
+    Use ``single()`` to get the bytes of a single file, ``files()`` to get the members of a ZIP, or
+    ``is_zip`` to check which kind this is.
 
     Attributes:
         status_code: HTTP status code returned by the Gotenberg API.
@@ -88,70 +161,136 @@ class _BaseApiResponse:
     headers: Mapping[str, str]
     content: bytes | bytearray
 
-    def to_file(self, file_path: Path) -> None:
+    def _header(self, name: str) -> str | None:
         """
-        Write the response content to a file.
-
-        This method allows storing the raw response content (typically a PDF)
-        directly to the filesystem.
-
-        Args:
-            file_path: Path where the content should be saved.
+        Look up a header case-insensitively.
         """
-        file_path.write_bytes(self.content)
+        value = self.headers.get(name)
+        if value is not None:
+            return value
+        lowered = name.lower()
+        for key, candidate in self.headers.items():
+            if key.lower() == lowered:
+                return candidate
+        return None
+
+    def _int_header(self, name: str) -> int | None:
+        value = self._header(name)
+        if value is None:
+            return None
+        try:
+            return int(value.strip())
+        except ValueError:
+            return None
 
     @property
     def is_zip(self) -> bool:
         """
-        Determine if the response contains a ZIP archive.
-
-        Returns:
-            True if the Content-Type header indicates a ZIP file, False otherwise.
+        Whether the response is a ZIP archive, from its ``Content-Type``.
         """
-        return "Content-Type" in self.headers and self.headers["Content-Type"] == "application/zip"
+        content_type = self._header("Content-Type")
+        if content_type is None:
+            return False
+        return content_type.split(";", 1)[0].strip().lower() == _ZIP_MEDIA_TYPE
 
+    @property
+    def filename(self) -> str | None:
+        """
+        The filename Gotenberg gave the response, parsed from ``Content-Disposition`` (RFC 6266).
 
-@dataclasses.dataclass(slots=True)
-class SingleFileResponse(_BaseApiResponse):
-    """
-    Response containing a single PDF file.
+        The UTF-8 ``filename*`` parameter is preferred over the ASCII ``filename`` fallback.
+        Returns None when the header or the filename is absent.
+        """
+        disposition = self._header("Content-Disposition")
+        if disposition is None:
+            return None
+        return _parse_content_disposition_filename(disposition)
 
-    This response type is returned by Gotenberg API operations that produce
-    a single output file, such as:
-    - Converting a single document to PDF
-    - Merging multiple PDFs into one
-    - Converting HTML to PDF
+    @property
+    def remediation_residual(self) -> int | None:
+        """
+        The ``Gotenberg-Remediation-Residual`` header as an integer, or None when absent or not an integer.
+        """
+        return self._int_header("Gotenberg-Remediation-Residual")
 
-    The content will be a binary PDF file that can be saved using the to_file() method.
-    """
+    @property
+    def remediation_rolled_back(self) -> int | None:
+        """
+        The ``Gotenberg-Remediation-Rolled-Back`` header as an integer, or None when absent or not an integer.
+        """
+        return self._int_header("Gotenberg-Remediation-Rolled-Back")
 
+    def single(self) -> bytes:
+        """
+        Return the bytes of the single file (a PDF or an image) this response holds.
 
-@dataclasses.dataclass(slots=True)
-class ZipFileResponse(_BaseApiResponse):
-    """
-    Response containing multiple files packaged as a ZIP archive.
+        Raises:
+            WrongResponseKindError: If the response is a ZIP archive.
+        """
+        if self.is_zip:
+            with zipfile.ZipFile(BytesIO(self.content), mode="r") as zipref:
+                count = sum(1 for info in zipref.infolist() if not info.is_dir())
+            msg = f"Response is a ZIP archive of {count} files, not a single file; use files() instead"
+            raise WrongResponseKindError(msg)
+        return bytes(self.content)
 
-    This response type is returned by Gotenberg API operations that produce
-    multiple output files, such as:
-    - Converting multiple documents in a single request
-    - PDF splitting operations
-    - Operations with the multiple=true parameter
+    def files(self) -> dict[str, bytes]:
+        """
+        Return the members of the ZIP archive this response holds, as filename -> bytes.
 
-    The content will be a binary ZIP file containing multiple PDFs.
-    """
+        Raises:
+            WrongResponseKindError: If the response is a single file, not a ZIP archive.
+        """
+        if not self.is_zip:
+            msg = "Response is a single file, not a ZIP archive; use single() instead"
+            raise WrongResponseKindError(msg)
+        with zipfile.ZipFile(BytesIO(self.content), mode="r") as zipref:
+            return {info.filename: zipref.read(info) for info in zipref.infolist() if not info.is_dir()}
+
+    def to_file(self, file_path: Path) -> None:
+        """
+        Write the single file this response holds to ``file_path``.
+
+        Args:
+            file_path: Path where the content should be saved.
+
+        Raises:
+            WrongResponseKindError: If the response is a ZIP archive.
+        """
+        file_path.write_bytes(self.single())
 
     def extract_to(self, directory: Path) -> None:
         """
-        Extract all files from the ZIP archive to a specified directory.
+        Extract all files from the ZIP archive this response holds into ``directory``.
 
         Args:
             directory: The target directory where files should be extracted.
 
         Raises:
+            WrongResponseKindError: If the response is a single file, not a ZIP archive.
             CannotExtractHereError: If the directory doesn't exist or isn't a directory.
         """
+        if not self.is_zip:
+            msg = "Response is a single file, not a ZIP archive; use to_file() instead"
+            raise WrongResponseKindError(msg)
         if not directory.exists() or not directory.is_dir():
             raise CannotExtractHereError
 
         with zipfile.ZipFile(BytesIO(self.content), mode="r") as zipref:
             zipref.extractall(directory)
+
+
+# removed in Task 11
+@dataclasses.dataclass(frozen=True, slots=True)
+class SingleFileResponse(GotenbergResponse):
+    """
+    Deprecated alias kept only for the v1 route packages. Use GotenbergResponse.
+    """
+
+
+# removed in Task 11
+@dataclasses.dataclass(frozen=True, slots=True)
+class ZipFileResponse(GotenbergResponse):
+    """
+    Deprecated alias kept only for the v1 route packages. Use GotenbergResponse.
+    """

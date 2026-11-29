@@ -16,9 +16,9 @@ import pytest
 from gotenberg_client import AsyncGotenbergClient
 from gotenberg_client import CannotExtractHereError
 from gotenberg_client import GotenbergClient
+from gotenberg_client import GotenbergResponse
 from gotenberg_client import HttpStatusError
 from gotenberg_client import MaxRetriesExceededError
-from gotenberg_client import ZipFileResponse
 from tests.utils import verify_stream_contains
 
 if TYPE_CHECKING:
@@ -89,7 +89,7 @@ class TestMiscFunctionality:
         assert resp.headers["Content-Type"] == "application/pdf"
 
     def test_extract_to_not_existing(self) -> None:
-        resp = ZipFileResponse(200, {}, b"")
+        resp = GotenbergResponse(200, {"Content-Type": "application/zip"}, b"")
 
         output = Path("does-not-exist")
 
