@@ -14,3 +14,9 @@
 
 ::: gotenberg_client.NegativeWaitDurationError
     handler: python
+
+::: gotenberg_client.WrongResponseKindError
+    handler: python
+
+::: gotenberg_client.InvalidResponseError
+    handler: python

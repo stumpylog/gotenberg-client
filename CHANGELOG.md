@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-11-29
+
+Version 2 targets Gotenberg 9 only. Gotenberg 8 users stay on 1.x, 1.2.0 is the last v1 release. See the [migration guide](https://stumpylog.github.io/gotenberg-client/latest/migrating-to-v2/) for a table of every v1 method and its v2 replacement.
+
+### Added
+
+- Gotenberg 9 stages: the `gotenberg_client.stages` module has 26 typed stages (`Merge`, `Split`, `Select`, `Delete`, `Insert`, `Rotate`, `StampText`, `StampImage`, `StampPdf`, `SetMetadata`, `SetBookmarks`, `SetForm`, `FlattenForm`, `FlattenTransparency`, `ConvertColors`, `Redact`, `Autotag`, `Attach`, `Detach`, `Optimize`, `Encrypt`, `Decrypt`, `Remediate`, `Sign`, `Timestamp` and `Render`), added to a route with `add_stage()` and `add_stages()` in the order Gotenberg runs them. Any object with a `to_stage(files)` method is a stage, so you can write your own
+- `client.pdf.pipe()` runs stages on PDFs you already have. Inputs upload under exactly the names you give with `add_file(source, name=...)`, which sets the order Gotenberg uses for a merge
+- Six PDF read routes on `client.pdf`: `info()`, `validate()`, `metadata()`, `bookmarks()`, `attachments()` and `form()`. Each returns a typed dict keyed by the upload name of each PDF
+- A single `GotenbergResponse` type for every conversion and pipe route, with `single()`, `files()`, `is_zip`, `filename`, `to_file()`, `extract_to()` and the `remediation_residual` and `remediation_rolled_back` properties
+- `WrongResponseKindError`, raised when a response is read as the wrong kind, and `InvalidResponseError`, raised when a read route gets a body that is not the expected JSON
+- New Gotenberg 9 options: `paper_size()` with a `PaperSize` enum on Chromium and LibreOffice, `archives()` for ZIP uploads, `wait_for_window_status()`, `selector()`, `device_scale_factor()` and `fail_on_console_message_types()` on Chromium, and `native_pdfa()`, `native_pdfua()`, `native_tagged_pdf()` and `size()` on LibreOffice
+- `PdfUaFormat`, `StampFont`, `RenderFormat` and `FacturXLevel` enums in `gotenberg_client.options`
+- `DownloadFromUrl.filename`. The pinned Gotenberg 9.0.0 image ignores it
+- `SyncGotenbergClient.set_webhook_events_url()` and the async equivalent, for the Gotenberg 9 events URL
+
+### Changed
+
+- Breaking: Gotenberg 9 is required. Chromium and LibreOffice options use the Gotenberg 9 names: `page_ranges()` is `native_pages()`, `generate_document_outline()` is `native_bookmarks()`, `generate_tagged_pdf()` is `native_tagged_pdf()`, `skip_network_almost_idle()` is `skip_network_almost_idle_event()`, `single_page_sheets()` is `single_page()`, and the LibreOffice image and watermark options gained the `native_` names, such as `native_quality()` and `native_watermark_font_size()`
+- Breaking: the client is the only context manager. Routes are plain builders and `run()` closes the files it opened, including when the request fails
+- Breaking: `emulated_media_features()` takes a mapping, such as `{"prefers-color-scheme": "dark"}`, instead of a list of dicts
+- Breaking: `PdfAFormat` is a `StrEnum` with eleven members, and `InitialView`, `MagnificationOption` and `PageLayout` are `StrEnum`s instead of `IntEnum`s
+- Breaking: `PdfMetadata` is the Gotenberg 9 typed dict, and `BookmarkEntry` moved to `gotenberg_client.stages`
+- Breaking: the LibreOffice route raises `ValueError` for `.epub` files, `native_pdfa()` accepts only `A1b`, `A2b`, `A3b` and `A4`, and `native_pdfua()` only `UA1`. Use the `Remediate` stage for other levels
+- Breaking: a webhook URL now requires an events URL. Setting one without the other raises `ValueError` before the request is sent, and the PDF read routes answer 400 to webhook headers
+- A route that sends stages always sends `multipart/form-data`, even with no uploaded file
+
+### Removed
+
+- Breaking: the PDF operation routes and the client properties for them (`merge`, `pdf_convert`, `metadata`, `split`, `flatten`, `optimize`, `watermark`, `stamp`, `rotate`, `encrypt`, `embed` and `bookmarks`), and the matching route options on the Chromium and LibreOffice routes, which are stages now. See the migration guide for each replacement
+- Breaking: `SingleFileResponse` and `ZipFileResponse`, replaced by `GotenbergResponse`
+- Breaking: the options Gotenberg 9 dropped: `optimize_images()` and `image_quality()`, the merge bookmark options, watermark and stamp anchors, relative sizing, page numbers and font choice, arbitrary metadata tags, `DownloadFromUrl.field` and `DownloadFromUrl.embedded`, `first_page_on_left()` and the Chromium form reset options
+- Breaking: `add_error_webhook_url()` and `set_error_webhook_http_method()`, since errors arrive as `webhook.error` events
+- Breaking: `WatermarkStampOptions`, `WatermarkStampSource`, `RotateAngle`, `TrappedStatus`, `InvalidKeywordError` and `InvalidPdfRevisionError`
+
 ## [1.2.0] - 2026-11-05
 
 ### Added

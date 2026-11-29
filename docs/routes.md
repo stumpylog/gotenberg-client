@@ -1,5 +1,7 @@
 # API Routes
 
+This page lists the routes and options of the Gotenberg 9 client. PDF operations such as merge, split, PDF/A, metadata, encrypt, stamp and rotate are [stages](usage.md#stages), see the [migration guide](migrating-to-v2.md) for where each v1 method went.
+
 ## Chromium
 
 Access to the Chromium module of Gotenberg, as documented
@@ -75,11 +77,11 @@ See also [common Chromium options](#chromium-common-options).
 
 Three screenshot routes are available, each corresponding to a different input source:
 
-| Route Access                            | Input                                                                               |
-| --------------------------------------- | ----------------------------------------------------------------------------------- |
-| `client.chromium.screenshot_url()`      | A URL — use `.url("https://example.com")`                                           |
-| `client.chromium.screenshot_html()`     | An HTML file — uses the same `.index()` / `.resource()` methods as HTML-to-PDF      |
-| `client.chromium.screenshot_markdown()` | Markdown — uses the same `.index()` / `.markdown_file()` methods as Markdown-to-PDF |
+| Route Access                            | Input                                                                              |
+| --------------------------------------- | ---------------------------------------------------------------------------------- |
+| `client.chromium.screenshot_url()`      | A URL, use `.url("https://example.com")`                                           |
+| `client.chromium.screenshot_html()`     | An HTML file, uses the same `.index()` / `.resource()` methods as HTML-to-PDF      |
+| `client.chromium.screenshot_markdown()` | Markdown, uses the same `.index()` / `.markdown_file()` methods as Markdown-to-PDF |
 
 #### Common Settings
 
@@ -263,7 +265,7 @@ with GotenbergClient("http://localhost:3000") as client:
     )
 ```
 
-A route that sends stages always sends `multipart/form-data`, even when it uploads no file, as the URL route does.
+A route that sends stages always sends `multipart/form-data`, even when it uploads no file, as the URL route does. The [usage guide](usage.md#ordering-rules) lists the order Gotenberg requires, the client does not check it.
 
 #### Archives and Download From
 
@@ -340,10 +342,14 @@ Gotenberg 9 names the fields that LibreOffice itself handles with a `native` pre
 These are stages in Gotenberg 9, not form fields. Several documents answer a ZIP of one PDF each, unless an `add_stage(Merge())` joins them. See `gotenberg_client.stages` for `Merge`, `Split`, `SetMetadata`, `FlattenForm`, `Encrypt`, `Attach`, `StampText` and the others.
 
 ```python
+from pathlib import Path
+
+from gotenberg_client import GotenbergClient
 from gotenberg_client.stages import Merge
 
-route = client.libre_office.to_pdf()
-route.convert_files([Path("1-report.docx"), Path("2-annex.docx")]).add_stage(Merge()).run()
+with GotenbergClient("http://localhost:3000") as client:
+    route = client.libre_office.to_pdf()
+    response = route.convert_files([Path("1-report.docx"), Path("2-annex.docx")]).add_stage(Merge()).run()
 ```
 
 #### PDF/A & PDF/UA
@@ -491,14 +497,14 @@ Returns a `HealthStatus` object with:
 
 Route Access: `client.version.get()`
 
-Returns the Gotenberg server version as a string (e.g. `"8.29.1"`).
+Returns the Gotenberg server version as a string (e.g. `"9.0.0"`).
 
 ```python
 from gotenberg_client import GotenbergClient
 
 with GotenbergClient("http://localhost:3000") as client:
     version = client.version.get()
-    print(version)  # e.g. "8.29.1"
+    print(version)  # e.g. "9.0.0"
 ```
 
 ## Debug
@@ -535,28 +541,31 @@ response = route.index(Path("index.html")).output_filename("report.pdf").run()
 
 [Gotenberg Documentation](https://gotenberg.dev/docs/webhook-download)
 
-Instruct Gotenberg to fetch input files from URLs instead of requiring direct uploads.
-Available on the Chromium, LibreOffice and PDF pipe routes.
+Instruct Gotenberg to fetch input files from URLs instead of requiring direct uploads. Available on the Chromium conversion routes, the LibreOffice route and the PDF pipe route, not on the screenshot routes or the read routes. This example runs a stage on a PDF Gotenberg downloads:
 
 ```python
-from gotenberg_client import GotenbergClient
-from gotenberg_client.options import DownloadFromUrl
 from pathlib import Path
 
+from gotenberg_client import GotenbergClient
+from gotenberg_client.options import DownloadFromUrl
+from gotenberg_client.stages import Rotate
+
 with GotenbergClient("http://localhost:3000") as client:
-    route = client.chromium.url_to_pdf()
-    response = route.download_from(
-        [
-            DownloadFromUrl(url="https://example.com/my.html"),
-        ]
-    ).run()
+    response = (
+        client.pdf.pipe()
+        .download_from([DownloadFromUrl(url="https://example.com/report.pdf")])
+        .add_stage(Rotate(angle=90))
+        .run()
+    )
     response.to_file(Path("output.pdf"))
 ```
 
 `DownloadFromUrl` fields:
 
-| Field                | Type                     | Notes                        |
-| -------------------- | ------------------------ | ---------------------------- |
-| `url`                | `str`                    | Required                     |
-| `extra_http_headers` | `dict[str, str] \| None` | Additional request headers   |
-| `filename`           | `str \| None`            | Name for the downloaded file |
+| Field                | Type                     | Notes                                                                                                                                                                                               |
+| -------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `url`                | `str`                    | Required                                                                                                                                                                                            |
+| `extra_http_headers` | `dict[str, str] \| None` | Additional request headers                                                                                                                                                                          |
+| `filename`           | `str \| None`            | Name for the downloaded file. The client sends it, but the pinned Gotenberg 9.0.0 image ignores it, so name the file by the response's `Content-Disposition` header or a URL path with an extension |
+
+Gotenberg names each downloaded file by `Content-Disposition`, else by the end of the URL path when it has an extension, and answers 400 when neither names it. `embedded` and `field` from v1 are gone.

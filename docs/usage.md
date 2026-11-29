@@ -5,24 +5,23 @@
 An HTTP backend is required. Pick the one that suits your project:
 
 ```console
-pip install "gotenberg-client[httpx]"      # recommended — HTTP/2 and async support
-pip install "gotenberg-client[httpx2]"     # alternative — HTTP/2 and async support
-pip install "gotenberg-client[niquests]"   # alternative — HTTP/2 and async support
+pip install "gotenberg-client[httpx]"      # recommended, HTTP/2 and async support
+pip install "gotenberg-client[httpx2]"     # alternative, HTTP/2 and async support
+pip install "gotenberg-client[niquests]"   # alternative, HTTP/2 and async support
 pip install "gotenberg-client[requests]"   # sync-only
 ```
 
 ## How
 
-All the routes and options from the Gotenberg routes are implemented, with the exception
-of the Prometheus metrics endpoint. All the routes use the same format and general idea.
+All the routes and options from the Gotenberg routes are implemented, with the exception of the Prometheus metrics endpoint and the debug route. All the routes use the same format and general idea.
 
 1. First, you add the file or files you want to process
-1. Then, configure the endpoint with its various options the route supports
+1. Then, configure the endpoint with its various options the route supports, including any [stages](#stages) to run on the resulting PDF
 1. Finally, run the route and receive your resulting file
 
-- Files will be PDF or ZIP, depending on what endpoint and its configuration. Endpoints
-  which handle multiple files, but don't merge them, return a ZIP archive of the
-  resulting PDFs
+- The result is a `GotenbergResponse` holding a single file (a PDF, or an image) or a ZIP archive, depending on the endpoint and its configuration. Endpoints which handle multiple files, but don't merge them, return a ZIP archive of the resulting PDFs
+
+Coming from v1? See [Migrating from v1 to v2](migrating-to-v2.md).
 
 ## Client
 
@@ -152,7 +151,7 @@ look like this:
 ```python
 with GotenbergClient("http://localhost:3000") as client:
     route = client.chromium.html_to_pdf()
-    ....
+    ...
 ```
 
 The exact options of each route vary, according to the Gotenberg documentation. Many
@@ -163,13 +162,20 @@ Configuration of a route will always return the the route, allowing chaining of
 configuration, as seen here:
 
 ```python
+from pathlib import Path
+
 from gotenberg_client import GotenbergClient
 from gotenberg_client.constants import A4
 
 with GotenbergClient("http://localhost:3000") as client:
     route = client.chromium.markdown_to_pdf()
     response = (
-        route.index("main.html").markdown_file("readme.md").size(A4).resource("styles.css").fail_on_exceptions().run()
+        route.index(Path("main.html"))
+        .markdown_file(Path("readme.md"))
+        .size(A4)
+        .resource(Path("styles.css"))
+        .fail_on_exceptions()
+        .run()
     )
 ```
 
@@ -181,10 +187,89 @@ as reported by the response's `Content-Type` (`is_zip`).
 For more details, see the [routes](routes.md) page for a detailed breakdown of the
 implemented routes, and the linkage to the Gotenberg route documentation.
 
+## Stages
+
+Gotenberg 9 does its PDF post-processing with an ordered list of stages. A stage is a small object from `gotenberg_client.stages`: `Merge`, `Split`, `Remediate`, `SetMetadata`, `Encrypt`, `StampText` and 20 more. Add them to the Chromium conversion routes, to the LibreOffice route, or to `client.pdf.pipe()` for PDFs you already have. The screenshot routes take no stages. Gotenberg runs the stages in the order they were added. The [migration guide](migrating-to-v2.md#index-how-to-find-the-stage-for-x) has an index from task to stage, and the [stage reference](ref_stages.md) lists every field.
+
+`add_stage()` appends one stage and `add_stages()` appends several, both return the route:
+
+```python
+from pathlib import Path
+
+from gotenberg_client import GotenbergClient
+from gotenberg_client.options import PdfAFormat
+from gotenberg_client.stages import Encrypt
+from gotenberg_client.stages import Remediate
+from gotenberg_client.stages import SetMetadata
+
+with GotenbergClient("http://localhost:3000") as client:
+    response = (
+        client.chromium.html_to_pdf()
+        .index(Path("index.html"))
+        .add_stage(SetMetadata(title="Quarterly report"))
+        .add_stages([Remediate(PdfAFormat.A2b), Encrypt(owner_password="secret")])
+        .run()
+    )
+    response.to_file(Path("report.pdf"))
+```
+
+For PDFs you already have, add them to `client.pdf.pipe()`. The input names pass through unchanged, and Gotenberg orders inputs by the alphanumeric upload name, so use `name=` to control the order a `Merge` joins them in:
+
+```python
+from pathlib import Path
+
+from gotenberg_client import GotenbergClient
+from gotenberg_client.stages import Merge
+from gotenberg_client.stages import Rotate
+
+with GotenbergClient("http://localhost:3000") as client:
+    response = (
+        client.pdf.pipe()
+        .add_file(Path("report.pdf"), name="1-report.pdf")
+        .add_file(Path("annex.pdf"), name="2-annex.pdf")
+        .add_stages([Merge(), Rotate(angle=90, pages="1")])
+        .run()
+    )
+    response.to_file(Path("merged.pdf"))
+```
+
+### Ordering rules
+
+The client does not check the order of stages or the number of inputs a stage expects. A mistake comes back from Gotenberg as a 400, which raises `HttpStatusError`, with a message naming the problem, such as `stage 1: "decrypt" must be the first stage`. The rules Gotenberg enforces:
+
+- `Decrypt` must be the first stage.
+- `Render` must be the last stage.
+- At most one each of `Remediate`, `Encrypt`, `Sign` and `Timestamp`.
+- `Remediate` must come before `Encrypt` and `Sign`.
+- `Encrypt` must come before `Sign`.
+- `Sign` must come after `Remediate` and `Encrypt`, and only a `Timestamp` may follow it.
+- `Timestamp` must come after `Sign` if there is one.
+- `Optimize` answers 400 for a signed PDF, and for an encrypted one unless the stages decrypt or encrypt it.
+
+A stage that makes several files, such as `Split`, makes the stages after it run on each part, and the response is a ZIP when several PDFs come out, so call `response.files()` for those and `response.single()` otherwise. `Remediate` sets the `Gotenberg-Remediation-Residual` header, the number of violations left: `response.remediation_residual` is `0` when the PDF conforms.
+
+### Your own stage
+
+A stage is any object with a `to_stage(files)` method that returns the stage's JSON object. No base class is needed, so a stage that Gotenberg adds before this client does can be a few lines. A stage that references an uploaded file calls `files.add(path_or_bytes)` and puts the returned upload name in its JSON.
+
+```python
+from dataclasses import dataclass
+
+from gotenberg_client.stages import JsonValue
+from gotenberg_client.stages import StageFiles
+
+
+@dataclass(frozen=True)
+class Watermark:
+    text: str
+
+    def to_stage(self, files: StageFiles) -> dict[str, JsonValue]:
+        return {"op": "stamp-text", "text": self.text}
+```
+
 ## Webhooks
 
-Gotenberg supports [webhooks](https://gotenberg.dev/docs/webhook) — instead of waiting for the response, Gotenberg
-POSTs the result to a URL you provide. Configure webhooks on the client before making requests:
+Gotenberg supports [webhooks](https://gotenberg.dev/docs/webhook). Instead of waiting for the response, Gotenberg POSTs the result to a URL you provide. Configure webhooks on the client before making requests:
 
 ```python
 from gotenberg_client import GotenbergClient
@@ -212,18 +297,22 @@ Webhook configuration methods on the client:
 
 Gotenberg 9 requires the webhook URL and the events URL together. Sending one without the other raises `ValueError` before any request is made.
 
+Webhook headers set on the client are sent with every request the client makes, and the PDF read routes (`info`, `validate`, `metadata`, `bookmarks`, `attachments` and `form`) reject them: Gotenberg answers 400. Use a separate client, without webhook headers, for the read routes.
+
 ## Error handling
 
 HTTP errors (non-2xx responses) raise `HttpStatusError`, which is exported from
 `gotenberg_client` and is independent of the selected HTTP backend:
 
 ```python
+from pathlib import Path
+
 from gotenberg_client import GotenbergClient, HttpStatusError
 
 with GotenbergClient("http://localhost:3000") as client:
     route = client.chromium.html_to_pdf()
     try:
-        resp = route.index("index.html").run()
+        resp = route.index(Path("index.html")).run()
     except HttpStatusError as e:
         print(f"Gotenberg returned {e.response.status_code}")
 ```
@@ -235,6 +324,8 @@ Transient server errors (5xx) can be retried automatically using `.run_with_retr
 which raises `MaxRetriesExceededError` after all attempts are exhausted:
 
 ```python
+from pathlib import Path
+
 from gotenberg_client import GotenbergClient, MaxRetriesExceededError
 
 with GotenbergClient("http://localhost:3000") as client:

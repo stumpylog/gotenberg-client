@@ -7,11 +7,13 @@ nav:
   - "index.md"
   - "usage.md"
   - "routes.md"
+  - "migrating-to-v2.md"
   - API Reference:
       - "ref_clients.md"
       - "ref_modules.md"
       - "ref_routes.md"
       - "ref_options.md"
+      - "ref_stages.md"
       - "ref_responses.md"
       - "ref_errors.md"
   - "contributing.md"
