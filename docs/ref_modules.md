@@ -23,3 +23,9 @@
 
 ::: gotenberg_client._health.AsyncHealthCheckApi
     handler: python
+
+::: gotenberg_client._version.SyncVersionApi
+    handler: python
+
+::: gotenberg_client._version.AsyncVersionApi
+    handler: python

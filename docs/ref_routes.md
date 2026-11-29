@@ -73,3 +73,45 @@
     handler: python
     options:
       heading_level: 3
+
+## PDF
+
+::: gotenberg_client._pdf.routes.SyncPipeRoute
+    handler: python
+    options:
+      heading_level: 3
+
+::: gotenberg_client._pdf.routes.AsyncPipeRoute
+    handler: python
+    options:
+      heading_level: 3
+
+::: gotenberg_client._pdf.routes.SyncReadRoute
+    handler: python
+    options:
+      heading_level: 3
+
+::: gotenberg_client._pdf.routes.AsyncReadRoute
+    handler: python
+    options:
+      heading_level: 3
+
+::: gotenberg_client._pdf.routes.SyncValidateRoute
+    handler: python
+    options:
+      heading_level: 3
+
+::: gotenberg_client._pdf.routes.AsyncValidateRoute
+    handler: python
+    options:
+      heading_level: 3
+
+::: gotenberg_client._pdf.routes.SyncFormRoute
+    handler: python
+    options:
+      heading_level: 3
+
+::: gotenberg_client._pdf.routes.AsyncFormRoute
+    handler: python
+    options:
+      heading_level: 3

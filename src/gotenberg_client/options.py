@@ -459,7 +459,7 @@ class DownloadFromUrl:
         extra_http_headers (dict[str, str] | None): Extra HTTP headers to send when fetching
             this URL.
         filename (str | None): The name to give the downloaded file, for a server that sends no
-            ``Content-Disposition`` header.
+            ``Content-Disposition`` header. Sent on the wire, but the pinned Gotenberg 9.0.0 image ignores it.
     """
 
     url: str

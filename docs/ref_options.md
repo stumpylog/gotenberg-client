@@ -35,3 +35,15 @@
 
 ::: gotenberg_client.options.PageLayout
     handler: python
+
+::: gotenberg_client.options.PdfUaFormat
+    handler: python
+
+::: gotenberg_client.options.FacturXLevel
+    handler: python
+
+::: gotenberg_client.options.StampFont
+    handler: python
+
+::: gotenberg_client.options.RenderFormat
+    handler: python
