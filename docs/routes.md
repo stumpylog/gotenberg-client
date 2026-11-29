@@ -436,6 +436,37 @@ with GotenbergClient("http://localhost:3000") as client:
     Path("merged.pdf").write_bytes(response.single())
 ```
 
+## PDF Reads
+
+[Gotenberg Documentation](https://gotenberg.dev/docs/pdf)
+
+Six routes on `client.pdf` answer JSON about PDFs you already have, and not a PDF. Add the PDFs with `.add_file()` or `.add_files()`, which follow the same rules as the [PDF Pipe](#pdf-pipe) route. They take no stages, so there is no `add_stage()`. `run()` and `run_with_retry()` return a `dict` keyed by each PDF's upload name, so the name you give a PDF is the key you read its value under.
+
+| Route                      | Gotenberg Route          | Value for each PDF                                                                                                                        |
+| -------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `client.pdf.info()`        | `/forms/pdf/info`        | `PdfInfo`: `pages`, `version`, `encrypted`, `tagged`, `linearized`, `formFields`                                                          |
+| `client.pdf.validate()`    | `/forms/pdf/validate`    | `PdfValidation`: `profile`, `compliant`, `violations`, a list of `PdfViolation`                                                           |
+| `client.pdf.metadata()`    | `/forms/pdf/metadata`    | `PdfMetadata`: `title`, `author`, `subject`, `keywords`, `creator`, `producer`, `creationDate`, `modDate`, each only when the PDF sets it |
+| `client.pdf.bookmarks()`   | `/forms/pdf/bookmarks`   | `list[PdfBookmark]`: `title`, `pageNumber`, and `children` when it has any                                                                |
+| `client.pdf.attachments()` | `/forms/pdf/attachments` | `list[PdfAttachment]`: `name`, `mimeType`, and `relationship` for an associated file                                                      |
+| `client.pdf.form()`        | `/forms/pdf/form`        | `list[PdfFormField]`: `name`, `type`, `value`, `pages`, and `options` and `multiSelect` when they apply                                   |
+
+The typed dicts are importable from `gotenberg_client.responses`. A PDF without bookmarks, attachments or form fields has an empty list. Every route also takes `.password()` for an encrypted PDF. `validate()` requires `.profile()`, a single `PdfAFormat`, `PdfUaFormat` or `"Factur-X"`, or a PDF/A profile paired with a PDF/UA one in a list, and `run()` raises `ValueError` without it. `form()` also takes `.pages()` to list only the fields on some pages. A body that is not the expected JSON object raises `InvalidResponseError`.
+
+```python
+from pathlib import Path
+
+from gotenberg_client import GotenbergClient
+from gotenberg_client.options import PdfAFormat
+
+with GotenbergClient("http://localhost:3000") as client:
+    info = client.pdf.info().add_file(Path("report.pdf")).run()
+    print(info["report.pdf"]["pages"])
+
+    result = client.pdf.validate().profile(PdfAFormat.A2b).add_file(Path("report.pdf")).run()
+    print(result["report.pdf"]["compliant"])
+```
+
 ## Convert into PDF/A & PDF/UA
 
 [Gotenberg Documentation](https://gotenberg.dev/docs/routes#convert-into-pdfa--pdfua-route)

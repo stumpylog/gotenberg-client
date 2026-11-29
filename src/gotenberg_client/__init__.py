@@ -7,6 +7,7 @@ from gotenberg_client._errors import CannotExtractHereError
 from gotenberg_client._errors import HttpStatusError
 from gotenberg_client._errors import InvalidKeywordError
 from gotenberg_client._errors import InvalidPdfRevisionError
+from gotenberg_client._errors import InvalidResponseError
 from gotenberg_client._errors import MaxRetriesExceededError
 from gotenberg_client._errors import NegativeWaitDurationError
 from gotenberg_client._errors import WrongResponseKindError
@@ -32,6 +33,7 @@ __all__ = [
     "HttpStatusError",
     "InvalidKeywordError",
     "InvalidPdfRevisionError",
+    "InvalidResponseError",
     "MaxRetriesExceededError",
     "NegativeWaitDurationError",
     "PdfMetadata",
