@@ -17,8 +17,6 @@ from typing import Union
 from gotenberg_client.__about__ import __version__
 from gotenberg_client._base import AsyncBaseApi
 from gotenberg_client._base import SyncBaseApi
-from gotenberg_client._bookmarks import AsyncBookmarksApi
-from gotenberg_client._bookmarks import SyncBookmarksApi
 from gotenberg_client._chromium import AsyncChromiumApi
 from gotenberg_client._chromium import SyncChromiumApi
 from gotenberg_client._common import ClientT
@@ -32,30 +30,8 @@ from gotenberg_client._http_backends import make_async_client
 from gotenberg_client._http_backends import make_sync_client
 from gotenberg_client._libreoffice import AsyncLibreOfficeApi
 from gotenberg_client._libreoffice import SyncLibreOfficeApi
-from gotenberg_client._merge import AsyncMergePdfsApi
-from gotenberg_client._merge import SyncMergePdfsApi
-from gotenberg_client._others import AsyncEmbedApi
-from gotenberg_client._others import AsyncEncryptApi
-from gotenberg_client._others import AsyncFlattenApi
-from gotenberg_client._others import AsyncOptimizeApi
-from gotenberg_client._others import AsyncRotateApi
-from gotenberg_client._others import AsyncSplitApi
-from gotenberg_client._others import AsyncStampApi
-from gotenberg_client._others import AsyncWatermarkApi
-from gotenberg_client._others import SyncEmbedApi
-from gotenberg_client._others import SyncEncryptApi
-from gotenberg_client._others import SyncFlattenApi
-from gotenberg_client._others import SyncOptimizeApi
-from gotenberg_client._others import SyncRotateApi
-from gotenberg_client._others import SyncSplitApi
-from gotenberg_client._others import SyncStampApi
-from gotenberg_client._others import SyncWatermarkApi
 from gotenberg_client._pdf import AsyncPdfApi
 from gotenberg_client._pdf import SyncPdfApi
-from gotenberg_client._pdfa_ua import AsyncPdfAApi
-from gotenberg_client._pdfa_ua import SyncPdfAApi
-from gotenberg_client._pdfmetadata import AsyncPdfMetadataApi
-from gotenberg_client._pdfmetadata import SyncPdfMetadataApi
 from gotenberg_client._version import AsyncVersionApi
 from gotenberg_client._version import SyncVersionApi
 
@@ -134,72 +110,12 @@ class BaseGotenbergClient(ABC, Generic[ClientT, SyncOrAsyncApiT]):
 
     @property
     @abstractmethod
-    def pdf_convert(self) -> SyncOrAsyncApiT:  # pragma: no cover
-        pass
-
-    @property
-    @abstractmethod
-    def metadata(self) -> SyncOrAsyncApiT:  # pragma: no cover
-        pass
-
-    @property
-    @abstractmethod
-    def merge(self) -> SyncOrAsyncApiT:  # pragma: no cover
-        pass
-
-    @property
-    @abstractmethod
-    def split(self) -> SyncOrAsyncApiT:  # pragma: no cover
-        pass
-
-    @property
-    @abstractmethod
-    def flatten(self) -> SyncOrAsyncApiT:  # pragma: no cover
-        pass
-
-    @property
-    @abstractmethod
-    def optimize(self) -> SyncOrAsyncApiT:  # pragma: no cover
-        pass
-
-    @property
-    @abstractmethod
     def health(self) -> SyncOrAsyncApiT:  # pragma: no cover
         pass
 
     @property
     @abstractmethod
     def version(self) -> SyncOrAsyncApiT:  # pragma: no cover
-        pass
-
-    @property
-    @abstractmethod
-    def watermark(self) -> SyncOrAsyncApiT:  # pragma: no cover
-        pass
-
-    @property
-    @abstractmethod
-    def stamp(self) -> SyncOrAsyncApiT:  # pragma: no cover
-        pass
-
-    @property
-    @abstractmethod
-    def rotate(self) -> SyncOrAsyncApiT:  # pragma: no cover
-        pass
-
-    @property
-    @abstractmethod
-    def encrypt(self) -> SyncOrAsyncApiT:  # pragma: no cover
-        pass
-
-    @property
-    @abstractmethod
-    def embed(self) -> SyncOrAsyncApiT:  # pragma: no cover
-        pass
-
-    @property
-    @abstractmethod
-    def bookmarks(self) -> SyncOrAsyncApiT:  # pragma: no cover
         pass
 
     def add_headers(self, header: dict[str, str]) -> None:
@@ -267,20 +183,7 @@ class SyncGotenbergClient(AbstractContextManager, BaseGotenbergClient[SyncClient
 
       - [Chromium](https://gotenberg.dev/docs/routes#convert-with-chromium)
       - [Libreoffice](https://gotenberg.dev/docs/routes#convert-with-libreoffice)
-      - [PDF/A & PDF/UA](https://gotenberg.dev/docs/routes#convert-into-pdfa--pdfua-route)
-      - [Read PDF Metadata](https://gotenberg.dev/docs/routes#read-pdf-metadata-route)
-      - [Write PDF Metadata](https://gotenberg.dev/docs/routes#write-pdf-metadata-route)
-      - [Merge PDFs](https://gotenberg.dev/docs/routes#merge-pdfs-route)
-      - [Split PDFs](https://gotenberg.dev/docs/routes#split-pdfs-route)
-      - [Flatten PDFs](https://gotenberg.dev/docs/routes#flatten-pdfs-route)
-      - [Optimize PDFs](https://gotenberg.dev/docs/routes#optimize-pdfs-route)
-      - [Watermark PDFs](https://gotenberg.dev/docs/manipulate-pdfs/watermark-pdfs)
-      - [Stamp PDFs](https://gotenberg.dev/docs/manipulate-pdfs/stamp-pdfs)
-      - [Rotate PDFs](https://gotenberg.dev/docs/manipulate-pdfs/rotate-pdfs)
-      - [Encrypt PDFs](https://gotenberg.dev/docs/manipulate-pdfs/encrypt-pdfs)
-      - [Embed Attachments](https://gotenberg.dev/docs/manipulate-pdfs/attachments)
-      - [Read Bookmarks](https://gotenberg.dev/docs/manipulate-pdfs/read-bookmarks)
-      - [Write Bookmarks](https://gotenberg.dev/docs/manipulate-pdfs/write-bookmarks)
+      - [PDF](https://gotenberg.dev/docs/pdf), for PDFs you already have
       - [Health](https://gotenberg.dev/docs/routes#health-check-route)
       - [Version](https://gotenberg.dev/docs/routes#version-route)
     """
@@ -341,62 +244,6 @@ class SyncGotenbergClient(AbstractContextManager, BaseGotenbergClient[SyncClient
         return SyncPdfApi(self._client, self._log)
 
     @property
-    def pdf_convert(self) -> SyncPdfAApi:
-        """
-        Returns a new instance for interacting with
-        [PDF/A & PDF/UA](https://gotenberg.dev/docs/routes#convert-into-pdfa--pdfua-route) routes
-        for the conversion of PDFs to [PDF/A](https://en.wikipedia.org/wiki/PDF/A) and/or
-        [PDF/UA](https://en.wikipedia.org/wiki/PDF/UA)
-        """
-        return SyncPdfAApi(self._client, self._log)
-
-    @property
-    def metadata(self) -> SyncPdfMetadataApi:
-        """
-        Returns a new instance for interacting with
-        [Read PDF Metadata](https://gotenberg.dev/docs/routes#read-pdf-metadata-route) and
-         [Write PDF Metadata](https://gotenberg.dev/docs/routes#write-pdf-metadata-route) routes
-        for the manipulation or reading of metadata
-        """
-        return SyncPdfMetadataApi(self._client, self._log)
-
-    @property
-    def merge(self) -> SyncMergePdfsApi:
-        """
-        Returns a new instance for interacting with
-        [Merge PDFs](https://gotenberg.dev/docs/routes#merge-pdfs-route) route
-        for merging multiple PDFs into one
-        """
-        return SyncMergePdfsApi(self._client, self._log)
-
-    @property
-    def split(self) -> SyncSplitApi:
-        """
-        Returns a new instance for interacting with
-        [Split PDFs](https://gotenberg.dev/docs/routes#split-pdfs-route) route
-        for splitting PDFs
-        """
-        return SyncSplitApi(self._client, self._log)
-
-    @property
-    def flatten(self) -> SyncFlattenApi:
-        """
-        Returns a new instance for interacting with
-        [Flatten PDFs](https://gotenberg.dev/docs/routes#flatten-pdfs-route) route
-        for flattening PDFs
-        """
-        return SyncFlattenApi(self._client, self._log)
-
-    @property
-    def optimize(self) -> SyncOptimizeApi:
-        """
-        Returns a new instance for interacting with
-        [Optimize PDFs](https://gotenberg.dev/docs/routes#optimize-pdfs-route) route
-        for reducing the size of the images in PDFs. Requires Gotenberg 8.36 or later
-        """
-        return SyncOptimizeApi(self._client, self._log)
-
-    @property
     def health(self) -> SyncHealthCheckApi:
         """
         Returns a new instance for reading the [Health](https://gotenberg.dev/docs/routes#health-check-route) route
@@ -411,55 +258,6 @@ class SyncGotenbergClient(AbstractContextManager, BaseGotenbergClient[SyncClient
         """
         return SyncVersionApi(self._client, self._log)
 
-    @property
-    def watermark(self) -> SyncWatermarkApi:
-        """
-        Returns a new instance for interacting with the
-        [Watermark PDFs](https://gotenberg.dev/docs/manipulate-pdfs/watermark-pdfs) route
-        """
-        return SyncWatermarkApi(self._client, self._log)
-
-    @property
-    def stamp(self) -> SyncStampApi:
-        """
-        Returns a new instance for interacting with the
-        [Stamp PDFs](https://gotenberg.dev/docs/manipulate-pdfs/stamp-pdfs) route
-        """
-        return SyncStampApi(self._client, self._log)
-
-    @property
-    def rotate(self) -> SyncRotateApi:
-        """
-        Returns a new instance for interacting with the
-        [Rotate PDFs](https://gotenberg.dev/docs/manipulate-pdfs/rotate-pdfs) route
-        """
-        return SyncRotateApi(self._client, self._log)
-
-    @property
-    def encrypt(self) -> SyncEncryptApi:
-        """
-        Returns a new instance for interacting with the
-        [Encrypt PDFs](https://gotenberg.dev/docs/manipulate-pdfs/encrypt-pdfs) route
-        """
-        return SyncEncryptApi(self._client, self._log)
-
-    @property
-    def embed(self) -> SyncEmbedApi:
-        """
-        Returns a new instance for interacting with the
-        [Embed attachments](https://gotenberg.dev/docs/manipulate-pdfs/attachments) route
-        """
-        return SyncEmbedApi(self._client, self._log)
-
-    @property
-    def bookmarks(self) -> SyncBookmarksApi:
-        """
-        Returns a new instance for interacting with the
-        [Bookmarks](https://gotenberg.dev/docs/manipulate-pdfs/read-bookmarks) routes
-        for reading and writing PDF bookmarks
-        """
-        return SyncBookmarksApi(self._client, self._log)
-
 
 class AsyncGotenbergClient(AbstractAsyncContextManager, BaseGotenbergClient[AsyncClientProtocol, AsyncBaseApi]):
     """
@@ -469,20 +267,7 @@ class AsyncGotenbergClient(AbstractAsyncContextManager, BaseGotenbergClient[Asyn
 
       - [Chromium](https://gotenberg.dev/docs/routes#convert-with-chromium)
       - [Libreoffice](https://gotenberg.dev/docs/routes#convert-with-libreoffice)
-      - [PDF/A & PDF/UA](https://gotenberg.dev/docs/routes#convert-into-pdfa--pdfua-route)
-      - [Read PDF Metadata](https://gotenberg.dev/docs/routes#read-pdf-metadata-route)
-      - [Write PDF Metadata](https://gotenberg.dev/docs/routes#write-pdf-metadata-route)
-      - [Merge PDFs](https://gotenberg.dev/docs/routes#merge-pdfs-route)
-      - [Split PDFs](https://gotenberg.dev/docs/routes#split-pdfs-route)
-      - [Flatten PDFs](https://gotenberg.dev/docs/routes#flatten-pdfs-route)
-      - [Optimize PDFs](https://gotenberg.dev/docs/routes#optimize-pdfs-route)
-      - [Watermark PDFs](https://gotenberg.dev/docs/manipulate-pdfs/watermark-pdfs)
-      - [Stamp PDFs](https://gotenberg.dev/docs/manipulate-pdfs/stamp-pdfs)
-      - [Rotate PDFs](https://gotenberg.dev/docs/manipulate-pdfs/rotate-pdfs)
-      - [Encrypt PDFs](https://gotenberg.dev/docs/manipulate-pdfs/encrypt-pdfs)
-      - [Embed Attachments](https://gotenberg.dev/docs/manipulate-pdfs/attachments)
-      - [Read Bookmarks](https://gotenberg.dev/docs/manipulate-pdfs/read-bookmarks)
-      - [Write Bookmarks](https://gotenberg.dev/docs/manipulate-pdfs/write-bookmarks)
+      - [PDF](https://gotenberg.dev/docs/pdf), for PDFs you already have
       - [Health](https://gotenberg.dev/docs/routes#health-check-route)
       - [Version](https://gotenberg.dev/docs/routes#version-route)
     """
@@ -543,62 +328,6 @@ class AsyncGotenbergClient(AbstractAsyncContextManager, BaseGotenbergClient[Asyn
         return AsyncPdfApi(self._client, self._log)
 
     @property
-    def pdf_convert(self) -> AsyncPdfAApi:
-        """
-        Returns a new instance for interacting with
-        [PDF/A & PDF/UA](https://gotenberg.dev/docs/routes#convert-into-pdfa--pdfua-route) routes
-        for the conversion of PDFs to [PDF/A](https://en.wikipedia.org/wiki/PDF/A) and/or
-        [PDF/UA](https://en.wikipedia.org/wiki/PDF/UA)
-        """
-        return AsyncPdfAApi(self._client, self._log)
-
-    @property
-    def metadata(self) -> AsyncPdfMetadataApi:
-        """
-        Returns a new instance for interacting with
-        [Read PDF Metadata](https://gotenberg.dev/docs/routes#read-pdf-metadata-route) and
-         [Write PDF Metadata](https://gotenberg.dev/docs/routes#write-pdf-metadata-route) routes
-        for the manipulation or reading of metadata
-        """
-        return AsyncPdfMetadataApi(self._client, self._log)
-
-    @property
-    def merge(self) -> AsyncMergePdfsApi:
-        """
-        Returns a new instance for interacting with
-        [Merge PDFs](https://gotenberg.dev/docs/routes#merge-pdfs-route) route
-        for merging multiple PDFs into one
-        """
-        return AsyncMergePdfsApi(self._client, self._log)
-
-    @property
-    def split(self) -> AsyncSplitApi:
-        """
-        Returns a new instance for interacting with
-        [Split PDFs](https://gotenberg.dev/docs/routes#split-pdfs-route) route
-        for splitting PDFs
-        """
-        return AsyncSplitApi(self._client, self._log)
-
-    @property
-    def flatten(self) -> AsyncFlattenApi:
-        """
-        Returns a new instance for interacting with
-        [Flatten PDFs](https://gotenberg.dev/docs/routes#flatten-pdfs-route) route
-        for flattening PDFs
-        """
-        return AsyncFlattenApi(self._client, self._log)
-
-    @property
-    def optimize(self) -> AsyncOptimizeApi:
-        """
-        Returns a new instance for interacting with
-        [Optimize PDFs](https://gotenberg.dev/docs/routes#optimize-pdfs-route) route
-        for reducing the size of the images in PDFs. Requires Gotenberg 8.36 or later
-        """
-        return AsyncOptimizeApi(self._client, self._log)
-
-    @property
     def health(self) -> AsyncHealthCheckApi:
         """
         Returns a new instance for reading the [Health](https://gotenberg.dev/docs/routes#health-check-route) route
@@ -612,55 +341,6 @@ class AsyncGotenbergClient(AbstractAsyncContextManager, BaseGotenbergClient[Asyn
         [Version](https://gotenberg.dev/docs/routes#version-route) route
         """
         return AsyncVersionApi(self._client, self._log)
-
-    @property
-    def watermark(self) -> AsyncWatermarkApi:
-        """
-        Returns a new instance for interacting with the
-        [Watermark PDFs](https://gotenberg.dev/docs/manipulate-pdfs/watermark-pdfs) route
-        """
-        return AsyncWatermarkApi(self._client, self._log)
-
-    @property
-    def stamp(self) -> AsyncStampApi:
-        """
-        Returns a new instance for interacting with the
-        [Stamp PDFs](https://gotenberg.dev/docs/manipulate-pdfs/stamp-pdfs) route
-        """
-        return AsyncStampApi(self._client, self._log)
-
-    @property
-    def rotate(self) -> AsyncRotateApi:
-        """
-        Returns a new instance for interacting with the
-        [Rotate PDFs](https://gotenberg.dev/docs/manipulate-pdfs/rotate-pdfs) route
-        """
-        return AsyncRotateApi(self._client, self._log)
-
-    @property
-    def encrypt(self) -> AsyncEncryptApi:
-        """
-        Returns a new instance for interacting with the
-        [Encrypt PDFs](https://gotenberg.dev/docs/manipulate-pdfs/encrypt-pdfs) route
-        """
-        return AsyncEncryptApi(self._client, self._log)
-
-    @property
-    def embed(self) -> AsyncEmbedApi:
-        """
-        Returns a new instance for interacting with the
-        [Embed attachments](https://gotenberg.dev/docs/manipulate-pdfs/attachments) route
-        """
-        return AsyncEmbedApi(self._client, self._log)
-
-    @property
-    def bookmarks(self) -> AsyncBookmarksApi:
-        """
-        Returns a new instance for interacting with the
-        [Bookmarks](https://gotenberg.dev/docs/manipulate-pdfs/read-bookmarks) routes
-        for reading and writing PDF bookmarks
-        """
-        return AsyncBookmarksApi(self._client, self._log)
 
 
 GotenbergClient = SyncGotenbergClient

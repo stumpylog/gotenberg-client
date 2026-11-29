@@ -40,7 +40,7 @@ capabilities, so you can skip the multipart form-data boilerplate and focus on y
 - **Pluggable HTTP backends** -- [httpx](https://github.com/encode/httpx) (with HTTP/2), [httpx2](https://pypi.org/project/httpx2/) (with HTTP/2), [niquests](https://github.com/jawah/niquests), or [requests](https://github.com/psf/requests) — install whichever you prefer
 - **Pathlib-native** -- pass `Path` objects directly, no manual file handling
 - **Thoroughly tested** against a real Gotenberg server across multiple Python versions
-- **Broad route coverage** including Chromium, LibreOffice, PDF merge/convert/split, health checks, and more
+- **Broad route coverage** including Chromium, LibreOffice, PDF stages through `client.pdf.pipe()`, PDF read routes, health checks, and more
     - If there's a route you need, just [ask](https://github.com/stumpylog/gotenberg-client/discussions/categories/ideas)!
 
 ## Installation

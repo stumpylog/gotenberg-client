@@ -17,6 +17,7 @@ import pytest
 from gotenberg_client import AsyncGotenbergClient
 from gotenberg_client import HealthStatus
 from gotenberg_client import SyncGotenbergClient
+from gotenberg_client.stages import Merge
 
 
 @pytest.fixture
@@ -53,11 +54,14 @@ class TestHttpx2BackendSync:
         assert resp.status_code == HTTPStatus.OK
         assert resp.headers["Content-Type"] == "application/pdf"
 
-    def test_merge_pdfs(self, sync_httpx2_client: SyncGotenbergClient, sample_directory: Path):
-        route = sync_httpx2_client.merge.merge()
-        resp = route.merge(
-            [sample_directory / "z_first_merge.pdf", sample_directory / "a_merge_second.pdf"],
-        ).run()
+    def test_pipe_merge_pdfs(self, sync_httpx2_client: SyncGotenbergClient, sample_directory: Path):
+        resp = (
+            sync_httpx2_client.pdf.pipe()
+            .add_file(sample_directory / "z_first_merge.pdf", name="1-first.pdf")
+            .add_file(sample_directory / "a_merge_second.pdf", name="2-second.pdf")
+            .add_stage(Merge())
+            .run()
+        )
         assert resp.status_code == HTTPStatus.OK
         assert resp.headers["Content-Type"] == "application/pdf"
 
