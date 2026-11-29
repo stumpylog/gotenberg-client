@@ -206,8 +206,8 @@ class TestConvertChromiumHtmlMocked:
         httpx_mock.add_response(method="POST")
         test_file = sample_directory / "basic.html"
 
-        with mock_sync_client.chromium.html_to_pdf() as route:
-            _ = route.index(test_file).size(A4).run()
+        route = mock_sync_client.chromium.html_to_pdf()
+        _ = route.index(test_file).size(A4).run()
 
         request = httpx_mock.get_request()
         verify_stream_contains(request, "paperWidth", "8.27")
@@ -217,19 +217,19 @@ class TestConvertChromiumHtmlMocked:
         httpx_mock.add_response(method="POST")
         test_file = sample_directory / "basic.html"
 
-        with mock_sync_client.chromium.html_to_pdf() as route:
-            _ = (
-                route.index(test_file)
-                .margins(
-                    PageMarginsType(
-                        Measurement(1, MeasurementUnitType.Centimeters),
-                        Measurement(2, MeasurementUnitType.Percent),
-                        Measurement(3, MeasurementUnitType.Millimeters),
-                        Measurement(4),
-                    ),
-                )
-                .run()
+        route = mock_sync_client.chromium.html_to_pdf()
+        _ = (
+            route.index(test_file)
+            .margins(
+                PageMarginsType(
+                    Measurement(1, MeasurementUnitType.Centimeters),
+                    Measurement(2, MeasurementUnitType.Percent),
+                    Measurement(3, MeasurementUnitType.Millimeters),
+                    Measurement(4),
+                ),
             )
+            .run()
+        )
 
         request = httpx_mock.get_request()
         verify_stream_contains(request, "marginTop", "1cm")
@@ -246,8 +246,8 @@ class TestConvertChromiumHtmlMocked:
         httpx_mock.add_response(method="POST")
         test_file = sample_directory / "basic.html"
 
-        with mock_sync_client.chromium.html_to_pdf() as route:
-            _ = route.index(test_file).render_wait(timedelta(seconds=500.0)).run()
+        route = mock_sync_client.chromium.html_to_pdf()
+        _ = route.index(test_file).render_wait(timedelta(seconds=500.0)).run()
 
         verify_stream_contains(httpx_mock.get_request(), "waitDelay", "500.0")
 
@@ -265,8 +265,8 @@ class TestConvertChromiumHtmlMocked:
         httpx_mock.add_response(method="POST")
         test_file = sample_directory / "basic.html"
 
-        with mock_sync_client.chromium.html_to_pdf() as route:
-            _ = route.index(test_file).orient(orientation).run()
+        route = mock_sync_client.chromium.html_to_pdf()
+        _ = route.index(test_file).orient(orientation).run()
 
         verify_stream_contains(
             httpx_mock.get_request(),

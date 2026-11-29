@@ -23,8 +23,8 @@ class TestWatermarkMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).watermark_source(WatermarkStampSource.Text).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).watermark_source(WatermarkStampSource.Text).run()
         verify_stream_contains(httpx_mock.get_request(), "watermarkSource", "text")
 
     def test_watermark_expression(
@@ -34,8 +34,8 @@ class TestWatermarkMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).watermark_expression("DRAFT").run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).watermark_expression("DRAFT").run()
         verify_stream_contains(httpx_mock.get_request(), "watermarkExpression", "DRAFT")
 
     def test_watermark_pages(
@@ -45,8 +45,8 @@ class TestWatermarkMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).watermark_pages("1-3").run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).watermark_pages("1-3").run()
         verify_stream_contains(httpx_mock.get_request(), "watermarkPages", "1-3")
 
     def test_watermark_options(
@@ -56,8 +56,8 @@ class TestWatermarkMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).watermark_options(WatermarkStampOptions(font="Arial")).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).watermark_options(WatermarkStampOptions(font="Arial")).run()
         verify_stream_contains(httpx_mock.get_request(), "watermarkOptions", "Arial")
 
     def test_watermark_options_points(
@@ -67,8 +67,8 @@ class TestWatermarkMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).watermark_options(WatermarkStampOptions(points=14)).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).watermark_options(WatermarkStampOptions(points=14)).run()
         verify_stream_contains(httpx_mock.get_request(), "watermarkOptions", "14")
 
     def test_watermark_options_rotation(
@@ -78,8 +78,8 @@ class TestWatermarkMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).watermark_options(WatermarkStampOptions(rotation=45)).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).watermark_options(WatermarkStampOptions(rotation=45)).run()
         verify_stream_contains(httpx_mock.get_request(), "watermarkOptions", "45")
 
     def test_watermark_file(
@@ -90,8 +90,8 @@ class TestWatermarkMixin:
         sample_directory: Path,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).watermark_file(sample_directory / "sample1.pdf").run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).watermark_file(sample_directory / "sample1.pdf").run()
         request = httpx_mock.get_request()
         boundary = request.headers["Content-Type"].split("boundary=")[1]
         parts = request.content.split(f"--{boundary}".encode())
@@ -106,8 +106,8 @@ class TestStampMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).stamp_source(WatermarkStampSource.Text).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).stamp_source(WatermarkStampSource.Text).run()
         verify_stream_contains(httpx_mock.get_request(), "stampSource", "text")
 
     def test_stamp_expression(
@@ -117,8 +117,8 @@ class TestStampMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).stamp_expression("CONFIDENTIAL").run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).stamp_expression("CONFIDENTIAL").run()
         verify_stream_contains(httpx_mock.get_request(), "stampExpression", "CONFIDENTIAL")
 
     def test_stamp_pages(
@@ -128,8 +128,8 @@ class TestStampMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).stamp_pages("2-4").run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).stamp_pages("2-4").run()
         verify_stream_contains(httpx_mock.get_request(), "stampPages", "2-4")
 
     def test_stamp_options(
@@ -139,8 +139,8 @@ class TestStampMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).stamp_options(WatermarkStampOptions(color="#FF0000")).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).stamp_options(WatermarkStampOptions(color="#FF0000")).run()
         verify_stream_contains(httpx_mock.get_request(), "stampOptions", "#FF0000")
 
     def test_stamp_options_opacity(
@@ -150,8 +150,8 @@ class TestStampMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).stamp_options(WatermarkStampOptions(opacity=0.5)).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).stamp_options(WatermarkStampOptions(opacity=0.5)).run()
         verify_stream_contains(httpx_mock.get_request(), "stampOptions", "0.5")
 
     def test_stamp_options_scale(
@@ -161,8 +161,8 @@ class TestStampMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).stamp_options(WatermarkStampOptions(scale=0.8)).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).stamp_options(WatermarkStampOptions(scale=0.8)).run()
         verify_stream_contains(httpx_mock.get_request(), "stampOptions", "0.8")
 
     def test_stamp_file(
@@ -173,8 +173,8 @@ class TestStampMixin:
         sample_directory: Path,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).stamp_file(sample_directory / "sample1.pdf").run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).stamp_file(sample_directory / "sample1.pdf").run()
         request = httpx_mock.get_request()
         boundary = request.headers["Content-Type"].split("boundary=")[1]
         parts = request.content.split(f"--{boundary}".encode())
@@ -189,8 +189,8 @@ class TestRotateMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).rotate(RotateAngle.Clockwise90).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).rotate(RotateAngle.Clockwise90).run()
         verify_stream_contains(httpx_mock.get_request(), "rotateAngle", "90")
 
     def test_rotate_pages(
@@ -200,8 +200,8 @@ class TestRotateMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).rotate(RotateAngle.Clockwise180, pages="2-4").run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).rotate(RotateAngle.Clockwise180, pages="2-4").run()
         verify_stream_contains(httpx_mock.get_request(), "rotateAngle", "180")
         verify_stream_contains(httpx_mock.get_request(), "rotatePages", "2-4")
 
@@ -214,8 +214,8 @@ class TestEncryptMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).user_password("secret").run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).user_password("secret").run()
         verify_stream_contains(httpx_mock.get_request(), "userPassword", "secret")
 
     def test_owner_password(
@@ -225,8 +225,8 @@ class TestEncryptMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).owner_password("admin").run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).owner_password("admin").run()
         verify_stream_contains(httpx_mock.get_request(), "ownerPassword", "admin")
 
 
@@ -239,8 +239,8 @@ class TestEmbedsMixin:
         sample_directory: Path,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).embed(sample_directory / "sample1.pdf").run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).embed(sample_directory / "sample1.pdf").run()
         # Verify a part with name="embeds" exists in the multipart request
         request = httpx_mock.get_request()
         boundary = request.headers["Content-Type"].split("boundary=")[1]
@@ -255,13 +255,13 @@ class TestEmbedsMixin:
         sample_directory: Path,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).embed_files(
-                [
-                    sample_directory / "sample1.pdf",
-                    sample_directory / "sample1.pdf",
-                ],
-            ).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).embed_files(
+            [
+                sample_directory / "sample1.pdf",
+                sample_directory / "sample1.pdf",
+            ],
+        ).run()
         request = httpx_mock.get_request()
         boundary = request.headers["Content-Type"].split("boundary=")[1]
         parts = request.content.split(f"--{boundary}".encode())
@@ -278,12 +278,12 @@ class TestDownloadFromMixin:
     ):
         httpx_mock.add_response(method="POST")
 
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).download_from(
-                [
-                    DownloadFromUrl(url="http://example.com/file.pdf"),
-                ],
-            ).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).download_from(
+            [
+                DownloadFromUrl(url="http://example.com/file.pdf"),
+            ],
+        ).run()
         verify_stream_contains(httpx_mock.get_request(), "downloadFrom", "http://example.com/file.pdf")
 
     def test_download_from_extra_http_headers(
@@ -293,15 +293,15 @@ class TestDownloadFromMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).download_from(
-                [
-                    DownloadFromUrl(
-                        url="http://example.com/file.pdf",
-                        extra_http_headers={"Authorization": "Bearer token"},
-                    ),
-                ],
-            ).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).download_from(
+            [
+                DownloadFromUrl(
+                    url="http://example.com/file.pdf",
+                    extra_http_headers={"Authorization": "Bearer token"},
+                ),
+            ],
+        ).run()
         verify_stream_contains(httpx_mock.get_request(), "downloadFrom", "extraHttpHeaders")
 
     def test_download_from_field(
@@ -311,12 +311,12 @@ class TestDownloadFromMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).download_from(
-                [
-                    DownloadFromUrl(url="http://example.com/file.pdf", field="watermark"),
-                ],
-            ).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).download_from(
+            [
+                DownloadFromUrl(url="http://example.com/file.pdf", field="watermark"),
+            ],
+        ).run()
         verify_stream_contains(httpx_mock.get_request(), "downloadFrom", "watermark")
 
 
@@ -327,8 +327,8 @@ class TestResetFormFieldsMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url("http://example.com").reset_form_fields_on_pdf_start(reset=True).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url("http://example.com").reset_form_fields_on_pdf_start(reset=True).run()
         verify_stream_contains(httpx_mock.get_request(), "resetFormFieldsOnPdfStart", "true")
 
     def test_reset_form_fields_on_pdf_start_false_sync(
@@ -337,8 +337,8 @@ class TestResetFormFieldsMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url("http://example.com").reset_form_fields_on_pdf_start(reset=False).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url("http://example.com").reset_form_fields_on_pdf_start(reset=False).run()
         verify_stream_contains(httpx_mock.get_request(), "resetFormFieldsOnPdfStart", "false")
 
     def test_reset_form_fields_on_pdf_end_true_sync(
@@ -347,8 +347,8 @@ class TestResetFormFieldsMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url("http://example.com").reset_form_fields_on_pdf_end(reset=True).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url("http://example.com").reset_form_fields_on_pdf_end(reset=True).run()
         verify_stream_contains(httpx_mock.get_request(), "resetFormFieldsOnPdfEnd", "true")
 
     def test_reset_form_fields_on_pdf_end_false_sync(
@@ -357,8 +357,8 @@ class TestResetFormFieldsMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url("http://example.com").reset_form_fields_on_pdf_end(reset=False).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url("http://example.com").reset_form_fields_on_pdf_end(reset=False).run()
         verify_stream_contains(httpx_mock.get_request(), "resetFormFieldsOnPdfEnd", "false")
 
     async def test_reset_form_fields_on_pdf_start_true_async(
@@ -367,8 +367,8 @@ class TestResetFormFieldsMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        async with mock_async_client.chromium.url_to_pdf() as route:
-            await route.url("http://example.com").reset_form_fields_on_pdf_start(reset=True).run()
+        route = mock_async_client.chromium.url_to_pdf()
+        await route.url("http://example.com").reset_form_fields_on_pdf_start(reset=True).run()
         verify_stream_contains(httpx_mock.get_request(), "resetFormFieldsOnPdfStart", "true")
 
     async def test_reset_form_fields_on_pdf_start_false_async(
@@ -377,8 +377,8 @@ class TestResetFormFieldsMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        async with mock_async_client.chromium.url_to_pdf() as route:
-            await route.url("http://example.com").reset_form_fields_on_pdf_start(reset=False).run()
+        route = mock_async_client.chromium.url_to_pdf()
+        await route.url("http://example.com").reset_form_fields_on_pdf_start(reset=False).run()
         verify_stream_contains(httpx_mock.get_request(), "resetFormFieldsOnPdfStart", "false")
 
     async def test_reset_form_fields_on_pdf_end_true_async(
@@ -387,8 +387,8 @@ class TestResetFormFieldsMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        async with mock_async_client.chromium.url_to_pdf() as route:
-            await route.url("http://example.com").reset_form_fields_on_pdf_end(reset=True).run()
+        route = mock_async_client.chromium.url_to_pdf()
+        await route.url("http://example.com").reset_form_fields_on_pdf_end(reset=True).run()
         verify_stream_contains(httpx_mock.get_request(), "resetFormFieldsOnPdfEnd", "true")
 
     async def test_reset_form_fields_on_pdf_end_false_async(
@@ -397,6 +397,6 @@ class TestResetFormFieldsMixin:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        async with mock_async_client.chromium.url_to_pdf() as route:
-            await route.url("http://example.com").reset_form_fields_on_pdf_end(reset=False).run()
+        route = mock_async_client.chromium.url_to_pdf()
+        await route.url("http://example.com").reset_form_fields_on_pdf_end(reset=False).run()
         verify_stream_contains(httpx_mock.get_request(), "resetFormFieldsOnPdfEnd", "false")

@@ -6,12 +6,9 @@ import logging
 from abc import ABC
 from abc import abstractmethod
 from collections.abc import Coroutine
-from contextlib import AbstractAsyncContextManager
-from contextlib import AbstractContextManager
 from contextlib import ExitStack
 from pathlib import Path
 from time import sleep
-from types import TracebackType
 from typing import Any
 from typing import BinaryIO
 from typing import Generic
@@ -37,11 +34,14 @@ class BaseRoute(ABC, Generic[ClientT]):
     utilities for posting data and processing responses. It handles file management,
     form data, headers, and other common operations.
 
+    A route is a plain builder, not a context manager. Files are only opened while a
+    request attempt is in flight and are closed when that attempt ends, so each retry
+    re-opens path inputs.
+
     Attributes:
         _client (ClientT): The HTTP client used to connect to Gotenberg.
         _route_url (str): The URL of the specific Gotenberg route.
         _log (logging.Logger): Logger for recording operations.
-        _stack (ExitStack): Context manager stack for resource management.
         _form_data (dict): Form data options to be sent to Gotenberg.
         _file_map (dict): Mapping of file names to their Path objects.
         _in_memory_resources (dict): Mapping of resource names to their content and MIME types.
@@ -59,7 +59,6 @@ class BaseRoute(ABC, Generic[ClientT]):
         self._client = client
         self._route_url = route_url
         self._log = log
-        self._stack = ExitStack()
         # These are the options that will be set to Gotenberg.  Things like PDF/A
         self._form_data: dict[str, str] = {}
         # These are the names of files, mapping to their Path
@@ -171,35 +170,16 @@ class BaseRoute(ABC, Generic[ClientT]):
             HttpStatusError: If the request fails with a client error (4xx).
         """
 
-    def reset(self) -> None:
-        """
-        Reset the route to its initial state.
-
-        Closes all context managers via the ExitStack and clears all set files,
-        form data options, and route-specific headers.
-        """
-        self._stack.close()
-        self._form_data.clear()
-        self._file_map.clear()
-        self._embed_files.clear()
-        self._headers.pop("Gotenberg-Output-Filename", None)
-        self._headers.pop("Gotenberg-Trace", None)
-
-    def close(self) -> None:
-        """
-        Close and clean up resources used by this route.
-
-        This is an alias for reset().
-        """
-        self.reset()
-
-    def _get_all_resources(self) -> RequestFiles:
+    def _get_all_resources(self, stack: ExitStack) -> RequestFiles:
         """
         Prepare all file resources for upload to Gotenberg.
 
-        Opens all provided files for multi-part uploads and manages their contexts
-        to ensure proper resource cleanup. Handles both file system files and
-        in-memory resources.
+        Opens all provided files for multi-part uploads, registering each handle on the
+        given stack so the caller closes them when the request attempt ends. Handles both
+        file system files and in-memory resources.
+
+        Args:
+            stack (ExitStack): The stack scoped to the current request attempt.
 
         Returns:
             RequestFiles: A list of (field_name, file_entry) tuples suitable for use
@@ -211,11 +191,11 @@ class BaseRoute(ABC, Generic[ClientT]):
             mime_type = guess_mime_type(file_path)
             if mime_type is not None:
                 resources.append(
-                    (filename, (filename, self._stack.enter_context(file_path.open("rb")), mime_type)),
+                    (filename, (filename, stack.enter_context(file_path.open("rb")), mime_type)),
                 )
             else:  # pragma: no cover
                 resources.append(
-                    (filename, (filename, self._stack.enter_context(file_path.open("rb")))),
+                    (filename, (filename, stack.enter_context(file_path.open("rb")))),
                 )
 
         for resource_name, (data, mime_type) in self._in_memory_resources.items():
@@ -232,11 +212,11 @@ class BaseRoute(ABC, Generic[ClientT]):
             mime_type = guess_mime_type(file_path)
             if mime_type is not None:
                 resources.append(
-                    (field_name, (embed_filename, self._stack.enter_context(file_path.open("rb")), mime_type)),
+                    (field_name, (embed_filename, stack.enter_context(file_path.open("rb")), mime_type)),
                 )
             else:  # pragma: no cover
                 resources.append(
-                    (field_name, (embed_filename, self._stack.enter_context(file_path.open("rb")))),
+                    (field_name, (embed_filename, stack.enter_context(file_path.open("rb")))),
                 )
 
         return resources
@@ -311,50 +291,21 @@ class BaseRoute(ABC, Generic[ClientT]):
         return self
 
 
-class SyncBaseRoute(BaseRoute[SyncClientProtocol], AbstractContextManager):
+class SyncBaseRoute(BaseRoute[SyncClientProtocol]):
     """
     Synchronous implementation of the BaseRoute for the Gotenberg API.
 
     This class implements the BaseRoute abstract methods using synchronous HTTP
-    requests. It can be used as a context manager for automatic resource cleanup.
+    requests.
     """
-
-    def __enter__(self) -> Self:
-        """
-        Enter the context manager scope.
-
-        Resets the route state and returns the route instance.
-
-        Returns:
-            Self: The route instance.
-        """
-        self.reset()
-        return self
-
-    def __exit__(
-        self,
-        exc_type: type[BaseException] | None,
-        exc_val: BaseException | None,
-        exc_tb: TracebackType | None,
-    ) -> None:
-        """
-        Exit the context manager scope.
-
-        Performs cleanup by calling close() to release resources.
-
-        Args:
-            exc_type: The exception type, if an exception was raised.
-            exc_val: The exception instance, if an exception was raised.
-            exc_tb: The traceback, if an exception was raised.
-        """
-        self.close()
 
     def _post_data(self) -> ResponseProtocol:
         """
         Send the configured request data to the Gotenberg server synchronously.
 
         Executes a POST request with all configured files, form data, and headers
-        to the Gotenberg API endpoint.
+        to the Gotenberg API endpoint. Any file opened for this attempt is closed
+        before returning, including when the request raises.
 
         Returns:
             ResponseProtocol: The HTTP response from Gotenberg.
@@ -362,12 +313,13 @@ class SyncBaseRoute(BaseRoute[SyncClientProtocol], AbstractContextManager):
         Raises:
             HttpStatusError: If the HTTP request returns an error status code.
         """
-        resp = self._client.post(
-            url=self._route_url,
-            headers=self._headers,
-            data=self._form_data,
-            files=self._get_all_resources(),
-        )
+        with ExitStack() as stack:
+            resp = self._client.post(
+                url=self._route_url,
+                headers=self._headers,
+                data=self._form_data,
+                files=self._get_all_resources(stack),
+            )
         resp.raise_for_status()
         return resp
 
@@ -478,50 +430,21 @@ class SyncBaseRoute(BaseRoute[SyncClientProtocol], AbstractContextManager):
         return GotenbergResponse(response.status_code, response.headers, response.content)
 
 
-class AsyncBaseRoute(BaseRoute[AsyncClientProtocol], AbstractAsyncContextManager):
+class AsyncBaseRoute(BaseRoute[AsyncClientProtocol]):
     """
     Asynchronous implementation of the BaseRoute for the Gotenberg API.
 
     This class implements the BaseRoute abstract methods using asynchronous HTTP
-    requests. It can be used as an async context manager for automatic resource cleanup.
+    requests.
     """
-
-    async def __aenter__(self) -> Self:
-        """
-        Enter the async context manager scope.
-
-        Resets the route state and returns the route instance.
-
-        Returns:
-            Self: The route instance.
-        """
-        self.reset()
-        return self
-
-    async def __aexit__(
-        self,
-        exc_type: type[BaseException] | None,
-        exc_val: BaseException | None,
-        exc_tb: TracebackType | None,
-    ) -> None:
-        """
-        Exit the async context manager scope.
-
-        Performs cleanup by calling close() to release resources.
-
-        Args:
-            exc_type: The exception type, if an exception was raised.
-            exc_val: The exception instance, if an exception was raised.
-            exc_tb: The traceback, if an exception was raised.
-        """
-        self.close()
 
     async def _post_data(self) -> ResponseProtocol:
         """
         Send the configured request data to the Gotenberg server asynchronously.
 
         Executes an asynchronous POST request with all configured files, form data,
-        and headers to the Gotenberg API endpoint.
+        and headers to the Gotenberg API endpoint. Any file opened for this attempt
+        is closed before returning, including when the request raises.
 
         Returns:
             ResponseProtocol: The HTTP response from Gotenberg.
@@ -529,12 +452,13 @@ class AsyncBaseRoute(BaseRoute[AsyncClientProtocol], AbstractAsyncContextManager
         Raises:
             HttpStatusError: If the HTTP request returns an error status code.
         """
-        resp = await self._client.post(
-            url=self._route_url,
-            headers=self._headers,
-            data=self._form_data,
-            files=self._get_all_resources(),
-        )
+        with ExitStack() as stack:
+            resp = await self._client.post(
+                url=self._route_url,
+                headers=self._headers,
+                data=self._form_data,
+                files=self._get_all_resources(stack),
+            )
         resp.raise_for_status()
         return resp
 

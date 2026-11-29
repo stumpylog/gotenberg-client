@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2025-present Trenton H <rda0128ou@mozmail.com>
 #
 # SPDX-License-Identifier: MPL-2.0
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Final
 
@@ -239,15 +240,18 @@ class _BaseUrlFormMixin:
         self._form_data["url"] = url  # type: ignore[attr-defined,misc]
         return self
 
-    def _get_all_resources(self) -> ForceMultipartList:
+    def _get_all_resources(self, stack: ExitStack) -> ForceMultipartList:
         """
         Returns a ForceMultipartList containing any embed files from the parent.
 
         This route does not require any file uploads, so an empty list
         is returned as Gotenberg still requires multipart/form-data.
         When embed files have been added, they are included from the parent.
+
+        Args:
+            stack (ExitStack): The stack scoped to the current request attempt.
         """
-        return ForceMultipartList(super()._get_all_resources())  # type: ignore[misc]
+        return ForceMultipartList(super()._get_all_resources(stack))  # type: ignore[misc]
 
 
 class _BaseUrlToPdfChromiumConvertRoute(_BaseUrlFormMixin, _BaseChromiumConvertMixin):

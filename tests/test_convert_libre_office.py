@@ -26,8 +26,8 @@ from tests.utils import verify_stream_contains
 @pytest.mark.libreoffice
 class TestLibreOfficeConvert:
     def test_libre_office_convert_docx_format(self, sync_client: GotenbergClient, docx_sample_file: Path):
-        with sync_client.libre_office.to_pdf() as route:
-            resp = route.convert(docx_sample_file).run_with_retry()
+        route = sync_client.libre_office.to_pdf()
+        resp = route.convert(docx_sample_file).run_with_retry()
 
         assert resp.status_code == HTTPStatus.OK
         assert "Content-Type" in resp.headers
@@ -38,46 +38,46 @@ class TestLibreOfficeConvert:
         sync_client: GotenbergClient,
         docx_sample_file: Path,
     ):
-        with sync_client.libre_office.to_pdf() as route:
-            try:
-                resp = route.convert(docx_sample_file).run()
-            except:  # noqa: E722, pragma: no cover
-                return
+        route = sync_client.libre_office.to_pdf()
+        try:
+            resp = route.convert(docx_sample_file).run()
+        except:  # noqa: E722, pragma: no cover
+            return
 
         assert resp.status_code == HTTPStatus.OK
         assert "Content-Type" in resp.headers
         assert resp.headers["Content-Type"] == "application/pdf"
 
     def test_libre_office_convert_docx_format_in_memory(self, sync_client: GotenbergClient, docx_sample_file: Path):
-        with sync_client.libre_office.to_pdf() as route:
-            resp = route.convert_in_memory_file(
-                data=BytesIO(docx_sample_file.read_bytes()),
-                name=docx_sample_file.name,
-            ).run_with_retry()
+        route = sync_client.libre_office.to_pdf()
+        resp = route.convert_in_memory_file(
+            data=BytesIO(docx_sample_file.read_bytes()),
+            name=docx_sample_file.name,
+        ).run_with_retry()
 
         assert resp.status_code == HTTPStatus.OK
         assert "Content-Type" in resp.headers
         assert resp.headers["Content-Type"] == "application/pdf"
 
     def test_libre_office_convert_odt_format(self, sync_client: GotenbergClient, odt_sample_file: Path):
-        with sync_client.libre_office.to_pdf() as route:
-            resp = route.convert(odt_sample_file).run_with_retry()
+        route = sync_client.libre_office.to_pdf()
+        resp = route.convert(odt_sample_file).run_with_retry()
 
         assert resp.status_code == HTTPStatus.OK
         assert "Content-Type" in resp.headers
         assert resp.headers["Content-Type"] == "application/pdf"
 
     def test_libre_office_convert_xlsx_format(self, sync_client: GotenbergClient, xlsx_sample_file: Path):
-        with sync_client.libre_office.to_pdf() as route:
-            resp = route.convert(xlsx_sample_file).run_with_retry()
+        route = sync_client.libre_office.to_pdf()
+        resp = route.convert(xlsx_sample_file).run_with_retry()
 
         assert resp.status_code == HTTPStatus.OK
         assert "Content-Type" in resp.headers
         assert resp.headers["Content-Type"] == "application/pdf"
 
     def test_libre_office_convert_ods_format(self, sync_client: GotenbergClient, ods_sample_file: Path):
-        with sync_client.libre_office.to_pdf() as route:
-            resp = route.convert(ods_sample_file).run_with_retry()
+        route = sync_client.libre_office.to_pdf()
+        resp = route.convert(ods_sample_file).run_with_retry()
 
         assert resp.status_code == HTTPStatus.OK
         assert "Content-Type" in resp.headers
@@ -90,8 +90,8 @@ class TestLibreOfficeConvert:
         odt_sample_file: Path,
         tmp_path: Path,
     ):
-        with sync_client.libre_office.to_pdf() as route:
-            resp = route.convert_files([docx_sample_file, odt_sample_file]).no_merge().run_with_retry()
+        route = sync_client.libre_office.to_pdf()
+        resp = route.convert_files([docx_sample_file, odt_sample_file]).no_merge().run_with_retry()
 
         assert resp.status_code == HTTPStatus.OK
         assert "Content-Type" in resp.headers
@@ -130,8 +130,8 @@ class TestLibreOfficeConvert:
         docx_sample_file: Path,
         odt_sample_file: Path,
     ):
-        with sync_client.libre_office.to_pdf() as route:
-            resp = route.convert_files([docx_sample_file, odt_sample_file]).do_merge().run_with_retry()
+        route = sync_client.libre_office.to_pdf()
+        resp = route.convert_files([docx_sample_file, odt_sample_file]).do_merge().run_with_retry()
 
         assert resp.status_code == HTTPStatus.OK
         assert "Content-Type" in resp.headers
@@ -146,8 +146,8 @@ class TestLibreOfficeConvert:
     ):
         with patch("gotenberg_client._utils.guess_mime_type") as mocked_guess_mime_type:
             mocked_guess_mime_type.side_effect = guess_mime_type_stdlib
-            with sync_client.libre_office.to_pdf() as route:
-                resp = route.convert_files([docx_sample_file, odt_sample_file]).no_merge().run_with_retry()
+            route = sync_client.libre_office.to_pdf()
+            resp = route.convert_files([docx_sample_file, odt_sample_file]).no_merge().run_with_retry()
 
             assert resp.status_code == HTTPStatus.OK
             assert "Content-Type" in resp.headers
@@ -165,8 +165,8 @@ class TestLibreOfficeConvert:
         gt_format: PdfAFormat,
         pike_format: str,
     ):
-        with sync_client.libre_office.to_pdf() as route:
-            resp = route.convert(xlsx_sample_file).pdf_format(gt_format).run_with_retry()
+        route = sync_client.libre_office.to_pdf()
+        resp = route.convert(xlsx_sample_file).pdf_format(gt_format).run_with_retry()
 
         assert resp.status_code == HTTPStatus.OK
         assert "Content-Type" in resp.headers
@@ -292,8 +292,8 @@ class TestLibreOfficeMocked:
         docx_sample_file: Path,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).watermark_source(WatermarkStampSource.Text).run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).watermark_source(WatermarkStampSource.Text).run()
         verify_stream_contains(httpx_mock.get_request(), "watermarkSource", "text")
 
     def test_libreoffice_user_password(
@@ -303,8 +303,8 @@ class TestLibreOfficeMocked:
         docx_sample_file: Path,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).user_password("secret").run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).user_password("secret").run()
         verify_stream_contains(httpx_mock.get_request(), "userPassword", "secret")
 
     def test_export_placeholders(
@@ -314,8 +314,8 @@ class TestLibreOfficeMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).export_placeholders(export_placeholders=True).run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).export_placeholders(export_placeholders=True).run()
         verify_stream_contains(httpx_mock.get_request(), "exportPlaceholders", "true")
 
     def test_native_watermark_text(
@@ -325,8 +325,8 @@ class TestLibreOfficeMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).native_watermark_text("CONFIDENTIAL").run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).native_watermark_text("CONFIDENTIAL").run()
         verify_stream_contains(httpx_mock.get_request(), "nativeWatermarkText", "CONFIDENTIAL")
 
     def test_native_tiled_watermark_text(
@@ -336,8 +336,8 @@ class TestLibreOfficeMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).native_tiled_watermark_text("DRAFT").run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).native_tiled_watermark_text("DRAFT").run()
         verify_stream_contains(httpx_mock.get_request(), "nativeTiledWatermarkText", "DRAFT")
 
     def test_native_watermark_color(
@@ -347,8 +347,8 @@ class TestLibreOfficeMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).native_watermark_color(0x808080).run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).native_watermark_color(0x808080).run()
         verify_stream_contains(httpx_mock.get_request(), "nativeWatermarkColor", str(0x808080))
 
     def test_native_watermark_font_height(
@@ -358,8 +358,8 @@ class TestLibreOfficeMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).native_watermark_font_height(36).run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).native_watermark_font_height(36).run()
         verify_stream_contains(httpx_mock.get_request(), "nativeWatermarkFontHeight", "36")
 
     def test_native_watermark_rotate_angle(
@@ -369,8 +369,8 @@ class TestLibreOfficeMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).native_watermark_rotate_angle(450).run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).native_watermark_rotate_angle(450).run()
         verify_stream_contains(httpx_mock.get_request(), "nativeWatermarkRotateAngle", "450")
 
     def test_native_watermark_font_name(
@@ -380,8 +380,8 @@ class TestLibreOfficeMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).native_watermark_font_name("Arial").run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).native_watermark_font_name("Arial").run()
         verify_stream_contains(httpx_mock.get_request(), "nativeWatermarkFontName", "Arial")
 
     def test_initial_page(
@@ -391,8 +391,8 @@ class TestLibreOfficeMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).initial_page(3).run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).initial_page(3).run()
         verify_stream_contains(httpx_mock.get_request(), "initialPage", "3")
 
     def test_hide_viewer_menubar(
@@ -402,8 +402,8 @@ class TestLibreOfficeMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).hide_viewer_menubar(hide=True).run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).hide_viewer_menubar(hide=True).run()
         verify_stream_contains(httpx_mock.get_request(), "hideViewerMenubar", "true")
 
     def test_initial_view(
@@ -413,8 +413,8 @@ class TestLibreOfficeMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).initial_view(InitialView.OUTLINE).run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).initial_view(InitialView.OUTLINE).run()
         verify_stream_contains(httpx_mock.get_request(), "initialView", "1")
 
     def test_magnification(
@@ -424,8 +424,8 @@ class TestLibreOfficeMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).magnification(MagnificationOption.FIT_WIDTH).run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).magnification(MagnificationOption.FIT_WIDTH).run()
         verify_stream_contains(httpx_mock.get_request(), "magnification", "2")
 
     def test_zoom(
@@ -435,8 +435,8 @@ class TestLibreOfficeMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).zoom(50).run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).zoom(50).run()
         verify_stream_contains(httpx_mock.get_request(), "zoom", "50")
 
     def test_page_layout(
@@ -446,8 +446,8 @@ class TestLibreOfficeMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).page_layout(PageLayout.CONTINUOUS).run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).page_layout(PageLayout.CONTINUOUS).run()
         verify_stream_contains(httpx_mock.get_request(), "pageLayout", "2")
 
     def test_first_page_on_left(
@@ -457,8 +457,8 @@ class TestLibreOfficeMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).first_page_on_left(first_page_on_left=True).run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).first_page_on_left(first_page_on_left=True).run()
         verify_stream_contains(httpx_mock.get_request(), "firstPageOnLeft", "true")
 
     def test_resize_window_to_initial_page(
@@ -468,8 +468,8 @@ class TestLibreOfficeMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).resize_window_to_initial_page(resize=True).run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).resize_window_to_initial_page(resize=True).run()
         verify_stream_contains(httpx_mock.get_request(), "resizeWindowToInitialPage", "true")
 
     def test_center_window(
@@ -479,8 +479,8 @@ class TestLibreOfficeMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).center_window(center=True).run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).center_window(center=True).run()
         verify_stream_contains(httpx_mock.get_request(), "centerWindow", "true")
 
     def test_open_in_full_screen_mode(
@@ -490,8 +490,8 @@ class TestLibreOfficeMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).open_in_full_screen_mode(full_screen=True).run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).open_in_full_screen_mode(full_screen=True).run()
         verify_stream_contains(httpx_mock.get_request(), "openInFullScreenMode", "true")
 
     def test_display_pdf_document_title(
@@ -501,8 +501,8 @@ class TestLibreOfficeMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).display_pdf_document_title(display_title=True).run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).display_pdf_document_title(display_title=True).run()
         verify_stream_contains(httpx_mock.get_request(), "displayPDFDocumentTitle", "true")
 
     def test_hide_viewer_toolbar(
@@ -512,8 +512,8 @@ class TestLibreOfficeMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).hide_viewer_toolbar(hide=True).run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).hide_viewer_toolbar(hide=True).run()
         verify_stream_contains(httpx_mock.get_request(), "hideViewerToolbar", "true")
 
     def test_hide_viewer_window_controls(
@@ -523,8 +523,8 @@ class TestLibreOfficeMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).hide_viewer_window_controls(hide=True).run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).hide_viewer_window_controls(hide=True).run()
         verify_stream_contains(httpx_mock.get_request(), "hideViewerWindowControls", "true")
 
     def test_use_transition_effects(
@@ -534,8 +534,8 @@ class TestLibreOfficeMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).use_transition_effects(use=True).run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).use_transition_effects(use=True).run()
         verify_stream_contains(httpx_mock.get_request(), "useTransitionEffects", "true")
 
     def test_open_bookmark_levels(
@@ -545,6 +545,6 @@ class TestLibreOfficeMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.libre_office.to_pdf() as route:
-            route.convert(docx_sample_file).open_bookmark_levels(-1).run()
+        route = mock_sync_client.libre_office.to_pdf()
+        route.convert(docx_sample_file).open_bookmark_levels(-1).run()
         verify_stream_contains(httpx_mock.get_request(), "openBookmarkLevels", "-1")

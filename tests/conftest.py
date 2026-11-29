@@ -65,6 +65,22 @@ from tests.utils import ensure_gotenberg_healthy
 
 logger = logging.getLogger("gotenberg-client.tests")
 
+# Tests for the v1 PDF-operation routes, which are deleted along with those packages in Task 11
+collect_ignore = [
+    "test_bookmarks.py",
+    "test_convert_pdf_a.py",
+    "test_embed.py",
+    "test_encrypt.py",
+    "test_flatten.py",
+    "test_merge.py",
+    "test_metadata.py",
+    "test_optimize.py",
+    "test_rotate.py",
+    "test_split.py",
+    "test_stamp.py",
+    "test_watermark.py",
+]
+
 
 def is_responsive(url):
     try:
@@ -466,81 +482,69 @@ async def mock_async_client() -> AsyncGenerator[AsyncGotenbergClient, None]:
 
 
 @pytest.fixture
-def sync_html_to_pdf_route(sync_client: SyncGotenbergClient) -> Generator[SyncHtmlToPdfRoute, None, None]:
-    with sync_client.chromium.html_to_pdf() as route:
-        yield route
+def sync_html_to_pdf_route(sync_client: SyncGotenbergClient) -> SyncHtmlToPdfRoute:
+    return sync_client.chromium.html_to_pdf()
 
 
 @pytest.fixture
-async def async_html_to_pdf_route(async_client: AsyncGotenbergClient) -> AsyncGenerator[AsyncHtmlToPdfRoute, None]:
-    async with async_client.chromium.html_to_pdf() as route:
-        yield route
+async def async_html_to_pdf_route(async_client: AsyncGotenbergClient) -> AsyncHtmlToPdfRoute:
+    return async_client.chromium.html_to_pdf()
 
 
 @pytest.fixture
-def sync_url_to_pdf_route(sync_client: SyncGotenbergClient) -> Generator[SyncUrlToPdfRoute, None, None]:
-    with sync_client.chromium.url_to_pdf() as route:
-        yield route
+def sync_url_to_pdf_route(sync_client: SyncGotenbergClient) -> SyncUrlToPdfRoute:
+    return sync_client.chromium.url_to_pdf()
 
 
 @pytest.fixture
-async def async_url_to_pdf_route(async_client: AsyncGotenbergClient) -> AsyncGenerator[AsyncUrlToPdfRoute, None]:
-    async with async_client.chromium.url_to_pdf() as route:
-        yield route
+async def async_url_to_pdf_route(async_client: AsyncGotenbergClient) -> AsyncUrlToPdfRoute:
+    return async_client.chromium.url_to_pdf()
 
 
 @pytest.fixture
-def sync_markdown_to_pdf_route(sync_client: SyncGotenbergClient) -> Generator[SyncMarkdownToPdfRoute, None, None]:
-    with sync_client.chromium.markdown_to_pdf() as route:
-        yield route
+def sync_markdown_to_pdf_route(sync_client: SyncGotenbergClient) -> SyncMarkdownToPdfRoute:
+    return sync_client.chromium.markdown_to_pdf()
 
 
 @pytest.fixture
 async def async_markdown_to_pdf_route(
     async_client: AsyncGotenbergClient,
-) -> AsyncGenerator[AsyncMarkdownToPdfRoute, None]:
-    async with async_client.chromium.markdown_to_pdf() as route:
-        yield route
+) -> AsyncMarkdownToPdfRoute:
+    return async_client.chromium.markdown_to_pdf()
 
 
 @pytest.fixture
-def sync_office_to_pdf_route(sync_client: SyncGotenbergClient) -> Generator[SyncOfficeDocumentToPdfRoute, None, None]:
-    with sync_client.libre_office.to_pdf() as route:
-        yield route
+def sync_office_to_pdf_route(sync_client: SyncGotenbergClient) -> SyncOfficeDocumentToPdfRoute:
+    return sync_client.libre_office.to_pdf()
 
 
 @pytest.fixture
 async def async_office_to_pdf_route(
     async_client: AsyncGotenbergClient,
-) -> AsyncGenerator[AsyncOfficeDocumentToPdfRoute, None]:
-    async with async_client.libre_office.to_pdf() as route:
-        yield route
+) -> AsyncOfficeDocumentToPdfRoute:
+    return async_client.libre_office.to_pdf()
 
 
 @pytest.fixture
-def sync_merge_pdfs_route(sync_client: SyncGotenbergClient) -> Generator[SyncMergePdfsRoute, None, None]:
-    with sync_client.merge.merge() as route:
-        yield route
+def sync_merge_pdfs_route(sync_client: SyncGotenbergClient) -> SyncMergePdfsRoute:
+    return sync_client.merge.merge()
 
 
 @pytest.fixture
-async def async_merge_pdfs_route(async_client: AsyncGotenbergClient) -> AsyncGenerator[AsyncMergePdfsRoute, None]:
-    async with async_client.merge.merge() as route:
-        yield route
+async def async_merge_pdfs_route(async_client: AsyncGotenbergClient) -> AsyncMergePdfsRoute:
+    return async_client.merge.merge()
 
 
 @pytest.fixture
-def sync_convert_pdfs_route(sync_client: SyncGotenbergClient) -> Generator[SyncConvertToArchiveFormatRoute, None, None]:
-    with sync_client.pdf_convert.to_pdfa() as route:
-        yield route
+def sync_convert_pdfs_route(sync_client: SyncGotenbergClient) -> SyncConvertToArchiveFormatRoute:
+    return sync_client.pdf_convert.to_pdfa()
 
 
 @pytest.fixture
 async def async_convert_pdfs_route(
     async_client: AsyncGotenbergClient,
-) -> AsyncGenerator[AsyncConvertToArchiveFormatRoute, None]:
-    async with async_client.pdf_convert.to_pdfa() as route:
-        yield route
+) -> AsyncConvertToArchiveFormatRoute:
+    return async_client.pdf_convert.to_pdfa()
 
 
 @pytest.fixture
@@ -561,199 +565,169 @@ async def async_health_api(async_client: AsyncGotenbergClient) -> AsyncGenerator
 
 
 @pytest.fixture
-def sync_screenshot_url_route(sync_client: SyncGotenbergClient) -> Generator[SyncScreenshotFromUrlRoute, None, None]:
-    with sync_client.chromium.screenshot_url() as route:
-        yield route
+def sync_screenshot_url_route(sync_client: SyncGotenbergClient) -> SyncScreenshotFromUrlRoute:
+    return sync_client.chromium.screenshot_url()
 
 
 @pytest.fixture
 async def async_screenshot_url_route(
     async_client: AsyncGotenbergClient,
-) -> AsyncGenerator[AsyncScreenshotFromUrlRoute, None]:
-    async with async_client.chromium.screenshot_url() as route:
-        yield route
+) -> AsyncScreenshotFromUrlRoute:
+    return async_client.chromium.screenshot_url()
 
 
 @pytest.fixture
-def sync_screenshot_html_route(sync_client: SyncGotenbergClient) -> Generator[SyncScreenshotFromHtmlRoute, None, None]:
-    with sync_client.chromium.screenshot_html() as route:
-        yield route
+def sync_screenshot_html_route(sync_client: SyncGotenbergClient) -> SyncScreenshotFromHtmlRoute:
+    return sync_client.chromium.screenshot_html()
 
 
 @pytest.fixture
 async def async_screenshot_html_route(
     async_client: AsyncGotenbergClient,
-) -> AsyncGenerator[AsyncScreenshotFromHtmlRoute, None]:
-    async with async_client.chromium.screenshot_html() as route:
-        yield route
+) -> AsyncScreenshotFromHtmlRoute:
+    return async_client.chromium.screenshot_html()
 
 
 @pytest.fixture
 def sync_screenshot_markdown_route(
     sync_client: SyncGotenbergClient,
-) -> Generator[SyncScreenshotFromMarkdownRoute, None, None]:
-    with sync_client.chromium.screenshot_markdown() as route:
-        yield route
+) -> SyncScreenshotFromMarkdownRoute:
+    return sync_client.chromium.screenshot_markdown()
 
 
 @pytest.fixture
 async def async_screenshot_markdown_route(
     async_client: AsyncGotenbergClient,
-) -> AsyncGenerator[AsyncScreenshotFromMarkdownRoute, None]:
-    async with async_client.chromium.screenshot_markdown() as route:
-        yield route
+) -> AsyncScreenshotFromMarkdownRoute:
+    return async_client.chromium.screenshot_markdown()
 
 
 @pytest.fixture
-def sync_read_pdf_metadata_route(sync_client: SyncGotenbergClient) -> Generator[SyncReadPdfMetadataRoute, None, None]:
-    with sync_client.metadata.read() as route:
-        yield route
+def sync_read_pdf_metadata_route(sync_client: SyncGotenbergClient) -> SyncReadPdfMetadataRoute:
+    return sync_client.metadata.read()
 
 
 @pytest.fixture
 async def async_read_pdf_metadata_route(
     async_client: AsyncGotenbergClient,
-) -> AsyncGenerator[AsyncReadPdfMetadataRoute, None]:
-    async with async_client.metadata.read() as route:
-        yield route
+) -> AsyncReadPdfMetadataRoute:
+    return async_client.metadata.read()
 
 
 @pytest.fixture
-def sync_write_pdf_metadata_route(sync_client: SyncGotenbergClient) -> Generator[SyncWritePdfMetadataRoute, None, None]:
-    with sync_client.metadata.write() as route:
-        yield route
+def sync_write_pdf_metadata_route(sync_client: SyncGotenbergClient) -> SyncWritePdfMetadataRoute:
+    return sync_client.metadata.write()
 
 
 @pytest.fixture
 async def async_write_pdf_metadata_route(
     async_client: AsyncGotenbergClient,
-) -> AsyncGenerator[AsyncWritePdfMetadataRoute, None]:
-    async with async_client.metadata.write() as route:
-        yield route
+) -> AsyncWritePdfMetadataRoute:
+    return async_client.metadata.write()
 
 
 @pytest.fixture
-def sync_flatten_route(sync_client: SyncGotenbergClient) -> Generator[SyncFlattenRoute, None, None]:
-    with sync_client.flatten.flatten() as route:
-        yield route
+def sync_flatten_route(sync_client: SyncGotenbergClient) -> SyncFlattenRoute:
+    return sync_client.flatten.flatten()
 
 
 @pytest.fixture
-async def async_flatten_route(async_client: AsyncGotenbergClient) -> AsyncGenerator[AsyncFlattenRoute, None]:
-    async with async_client.flatten.flatten() as route:
-        yield route
+async def async_flatten_route(async_client: AsyncGotenbergClient) -> AsyncFlattenRoute:
+    return async_client.flatten.flatten()
 
 
 @pytest.fixture
-def sync_optimize_route(sync_client: SyncGotenbergClient) -> Generator[SyncOptimizeRoute, None, None]:
-    with sync_client.optimize.optimize() as route:
-        yield route
+def sync_optimize_route(sync_client: SyncGotenbergClient) -> SyncOptimizeRoute:
+    return sync_client.optimize.optimize()
 
 
 @pytest.fixture
-async def async_optimize_route(async_client: AsyncGotenbergClient) -> AsyncGenerator[AsyncOptimizeRoute, None]:
-    async with async_client.optimize.optimize() as route:
-        yield route
+async def async_optimize_route(async_client: AsyncGotenbergClient) -> AsyncOptimizeRoute:
+    return async_client.optimize.optimize()
 
 
 @pytest.fixture
-def sync_split_route(sync_client: SyncGotenbergClient) -> Generator[SyncSplitRoute, None, None]:
-    with sync_client.split.split() as route:
-        yield route
+def sync_split_route(sync_client: SyncGotenbergClient) -> SyncSplitRoute:
+    return sync_client.split.split()
 
 
 @pytest.fixture
-async def async_split_route(async_client: AsyncGotenbergClient) -> AsyncGenerator[AsyncSplitRoute, None]:
-    async with async_client.split.split() as route:
-        yield route
+async def async_split_route(async_client: AsyncGotenbergClient) -> AsyncSplitRoute:
+    return async_client.split.split()
 
 
 @pytest.fixture
-def sync_watermark_route(sync_client: SyncGotenbergClient) -> Generator[SyncWatermarkRoute, None, None]:
-    with sync_client.watermark.watermark() as route:
-        yield route
+def sync_watermark_route(sync_client: SyncGotenbergClient) -> SyncWatermarkRoute:
+    return sync_client.watermark.watermark()
 
 
 @pytest.fixture
-async def async_watermark_route(async_client: AsyncGotenbergClient) -> AsyncGenerator[AsyncWatermarkRoute, None]:
-    async with async_client.watermark.watermark() as route:
-        yield route
+async def async_watermark_route(async_client: AsyncGotenbergClient) -> AsyncWatermarkRoute:
+    return async_client.watermark.watermark()
 
 
 @pytest.fixture
-def sync_stamp_route(sync_client: SyncGotenbergClient) -> Generator[SyncStampRoute, None, None]:
-    with sync_client.stamp.stamp() as route:
-        yield route
+def sync_stamp_route(sync_client: SyncGotenbergClient) -> SyncStampRoute:
+    return sync_client.stamp.stamp()
 
 
 @pytest.fixture
-async def async_stamp_route(async_client: AsyncGotenbergClient) -> AsyncGenerator[AsyncStampRoute, None]:
-    async with async_client.stamp.stamp() as route:
-        yield route
+async def async_stamp_route(async_client: AsyncGotenbergClient) -> AsyncStampRoute:
+    return async_client.stamp.stamp()
 
 
 @pytest.fixture
-def sync_rotate_route(sync_client: SyncGotenbergClient) -> Generator[SyncRotateRoute, None, None]:
-    with sync_client.rotate.rotate() as route:
-        yield route
+def sync_rotate_route(sync_client: SyncGotenbergClient) -> SyncRotateRoute:
+    return sync_client.rotate.rotate()
 
 
 @pytest.fixture
-async def async_rotate_route(async_client: AsyncGotenbergClient) -> AsyncGenerator[AsyncRotateRoute, None]:
-    async with async_client.rotate.rotate() as route:
-        yield route
+async def async_rotate_route(async_client: AsyncGotenbergClient) -> AsyncRotateRoute:
+    return async_client.rotate.rotate()
 
 
 @pytest.fixture
-def sync_encrypt_route(sync_client: SyncGotenbergClient) -> Generator[SyncEncryptRoute, None, None]:
-    with sync_client.encrypt.encrypt() as route:
-        yield route
+def sync_encrypt_route(sync_client: SyncGotenbergClient) -> SyncEncryptRoute:
+    return sync_client.encrypt.encrypt()
 
 
 @pytest.fixture
-async def async_encrypt_route(async_client: AsyncGotenbergClient) -> AsyncGenerator[AsyncEncryptRoute, None]:
-    async with async_client.encrypt.encrypt() as route:
-        yield route
+async def async_encrypt_route(async_client: AsyncGotenbergClient) -> AsyncEncryptRoute:
+    return async_client.encrypt.encrypt()
 
 
 @pytest.fixture
-def sync_embed_route(sync_client: SyncGotenbergClient) -> Generator[SyncEmbedRoute, None, None]:
-    with sync_client.embed.embed() as route:
-        yield route
+def sync_embed_route(sync_client: SyncGotenbergClient) -> SyncEmbedRoute:
+    return sync_client.embed.embed()
 
 
 @pytest.fixture
-async def async_embed_route(async_client: AsyncGotenbergClient) -> AsyncGenerator[AsyncEmbedRoute, None]:
-    async with async_client.embed.embed() as route:
-        yield route
+async def async_embed_route(async_client: AsyncGotenbergClient) -> AsyncEmbedRoute:
+    return async_client.embed.embed()
 
 
 @pytest.fixture
-def sync_read_bookmarks_route(sync_client: SyncGotenbergClient) -> Generator[SyncReadBookmarksRoute, None, None]:
-    with sync_client.bookmarks.read() as route:
-        yield route
+def sync_read_bookmarks_route(sync_client: SyncGotenbergClient) -> SyncReadBookmarksRoute:
+    return sync_client.bookmarks.read()
 
 
 @pytest.fixture
 async def async_read_bookmarks_route(
     async_client: AsyncGotenbergClient,
-) -> AsyncGenerator[AsyncReadBookmarksRoute, None]:
-    async with async_client.bookmarks.read() as route:
-        yield route
+) -> AsyncReadBookmarksRoute:
+    return async_client.bookmarks.read()
 
 
 @pytest.fixture
-def sync_write_bookmarks_route(sync_client: SyncGotenbergClient) -> Generator[SyncWriteBookmarksRoute, None, None]:
-    with sync_client.bookmarks.write() as route:
-        yield route
+def sync_write_bookmarks_route(sync_client: SyncGotenbergClient) -> SyncWriteBookmarksRoute:
+    return sync_client.bookmarks.write()
 
 
 @pytest.fixture
 async def async_write_bookmarks_route(
     async_client: AsyncGotenbergClient,
-) -> AsyncGenerator[AsyncWriteBookmarksRoute, None]:
-    async with async_client.bookmarks.write() as route:
-        yield route
+) -> AsyncWriteBookmarksRoute:
+    return async_client.bookmarks.write()
 
 
 @pytest.fixture
