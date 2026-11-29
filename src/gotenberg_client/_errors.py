@@ -77,18 +77,6 @@ class InvalidResponseError(BaseClientError):
     """
 
 
-class InvalidPdfRevisionError(BaseClientError):
-    """
-    Raised when attempting to set the PDF version using the metadata to an invalid value.
-    """
-
-
-class InvalidKeywordError(BaseClientError):
-    """
-    Raised when an invalid keyword is provided to the PDF metadata
-    """
-
-
 class NegativeWaitDurationError(BaseClientError):
     """
     Raised when a negative wait duration is provided as a waiting time.
