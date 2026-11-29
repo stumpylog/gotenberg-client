@@ -527,32 +527,34 @@ class DownloadFromUrlDict(_DownloadFromUrlDictRequired, total=False):
     """TypedDict for the return value of :meth:`DownloadFromUrl.asdict`."""
 
     extraHttpHeaders: dict[str, str]
-    field: str
+    filename: str
 
 
 @dataclasses.dataclass(slots=True)
 class DownloadFromUrl:
     """
     Instructs Gotenberg to fetch a file from a URL instead of a direct upload.
-    See https://gotenberg.dev/docs/webhook-download for details.
+    See https://gotenberg.dev/docs/getting-started/requests for details.
+
+    Gotenberg names each downloaded file by ``filename``, else by the ``Content-Disposition`` header of the
+    response, else by the end of the URL path when it has an extension. Nothing naming the file answers 400.
 
     Attributes:
-        url (str): URL of the file. The remote server must return a ``Content-Disposition``
-            header with a ``filename`` parameter.
+        url (str): Absolute ``http`` or ``https`` URL of the file.
         extra_http_headers (dict[str, str] | None): Extra HTTP headers to send when fetching
             this URL.
-        field (str | None): Routes the downloaded file to a specific form field: ``"embedded"``,
-            ``"watermark"``, or ``"stamp"``.
+        filename (str | None): The name to give the downloaded file, for a server that sends no
+            ``Content-Disposition`` header.
     """
 
     url: str
     extra_http_headers: dict[str, str] | None = None
-    field: str | None = None
+    filename: str | None = None
 
     def asdict(self) -> DownloadFromUrlDict:
         data: DownloadFromUrlDict = {"url": self.url}
         if self.extra_http_headers:
             data["extraHttpHeaders"] = self.extra_http_headers
-        if self.field is not None:
-            data["field"] = self.field
+        if self.filename is not None:
+            data["filename"] = self.filename
         return data

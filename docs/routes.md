@@ -924,7 +924,7 @@ with GotenbergClient("http://localhost:3000") as client:
 | -------------------- | ------------------------ | ---------------------------- |
 | `url`                | `str`                    | Required                     |
 | `extra_http_headers` | `dict[str, str] \| None` | Additional request headers   |
-| `field`              | `str \| None`            | Override the form field name |
+| `filename`           | `str \| None`            | Name for the downloaded file |
 
 ### Optimize Images
 

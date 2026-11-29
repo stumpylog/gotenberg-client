@@ -212,28 +212,26 @@ class TestDownloadFromUrl:
         with pytest.raises(TypeError):
             DownloadFromUrl(url="https://example.com/file.pdf", embedded=True)  # type: ignore[call-arg]
 
+    def test_field_is_gone(self) -> None:
+        with pytest.raises(TypeError):
+            DownloadFromUrl(url="https://example.com/file.pdf", field="stamp")  # type: ignore[call-arg]
+
     def test_all_fields(self) -> None:
         headers = {"Authorization": "Bearer secret"}
         result = DownloadFromUrl(
-            url="https://example.com/stamp.pdf",
+            url="https://example.com/get?id=1",
             extra_http_headers=headers,
-            field="stamp",
+            filename="stamp.pdf",
         ).asdict()
         assert result == {
-            "url": "https://example.com/stamp.pdf",
+            "url": "https://example.com/get?id=1",
             "extraHttpHeaders": headers,
-            "field": "stamp",
+            "filename": "stamp.pdf",
         }
 
-    @pytest.mark.parametrize("field_value", ["watermark", "stamp", "embedded", ""])
-    def test_field_included_when_not_none(self, field_value: str) -> None:
-        result = DownloadFromUrl(url="https://example.com/f.pdf", field=field_value).asdict()
-        assert "field" in result
-        assert result["field"] == field_value
-
-    def test_field_excluded_when_none(self) -> None:
-        result = DownloadFromUrl(url="https://example.com/f.pdf", field=None).asdict()
-        assert "field" not in result
+    def test_filename_excluded_when_none(self) -> None:
+        result = DownloadFromUrl(url="https://example.com/f.pdf").asdict()
+        assert "filename" not in result
 
     def test_extra_http_headers_excluded_when_none(self) -> None:
         result = DownloadFromUrl(url="https://example.com/f.pdf").asdict()
