@@ -7,20 +7,13 @@ from typing import Final
 
 from gotenberg_client._base import AsyncBaseRoute
 from gotenberg_client._base import SyncBaseRoute
+from gotenberg_client._base.routes import StagesMixin
+from gotenberg_client._common import ArchivesMixin
 from gotenberg_client._common import DownloadFromMixin
-from gotenberg_client._common import EmbedsMixin
-from gotenberg_client._common import EncryptMixin
-from gotenberg_client._common import FlattenOptionMixin
-from gotenberg_client._common import MetadataMixin
-from gotenberg_client._common import OptimizeImagesMixin
-from gotenberg_client._common import PdfFormatMixin
-from gotenberg_client._common import PdfUniversalAccessMixin
-from gotenberg_client._common import RotateMixin
-from gotenberg_client._common import SplitModeMixin
-from gotenberg_client._common import StampMixin
-from gotenberg_client._common import WatermarkMixin
+from gotenberg_client._http_backends._protocols import AsyncClientProtocol
+from gotenberg_client._http_backends._protocols import SyncClientProtocol
 from gotenberg_client._libreoffice.mixins import LibreOfficeCompressOptionsMixin
-from gotenberg_client._libreoffice.mixins import LibreOfficeMergeOptionMixin
+from gotenberg_client._libreoffice.mixins import LibreOfficeNativePdfMixin
 from gotenberg_client._libreoffice.mixins import LibreOfficeNativeWatermarkMixin
 from gotenberg_client._libreoffice.mixins import LibreOfficePagePropertiesMixin
 from gotenberg_client._libreoffice.mixins import LibreOfficeViewerPreferencesMixin
@@ -32,33 +25,29 @@ class _BaseOfficeDocumentToPdfRoute(
     LibreOfficeNativeWatermarkMixin,
     LibreOfficeViewerPreferencesMixin,
     LibreOfficeCompressOptionsMixin,
-    LibreOfficeMergeOptionMixin,
-    SplitModeMixin,
-    PdfFormatMixin,
-    PdfUniversalAccessMixin,
-    MetadataMixin,
-    FlattenOptionMixin,
-    OptimizeImagesMixin,
-    WatermarkMixin,
-    StampMixin,
-    RotateMixin,
-    EncryptMixin,
-    EmbedsMixin,
+    LibreOfficeNativePdfMixin,
+    ArchivesMixin,
     DownloadFromMixin,
 ):
     """
 
     Represents the Gotenberg route for converting documents to PDF using LibreOffice.
 
-    This class allows adding single or multiple files for conversion, optionally
-    merging them into a single PDF.
+    This class allows adding single or multiple files for conversion. Add a `Merge` stage to join
+    several into a single PDF. Stages run on the PDFs LibreOffice makes.
 
     See the Gotenberg documentation for detailed information about the supported features.
 
-    https://gotenberg.dev/docs/routes#office-documents-into-pdfs-route
+    https://gotenberg.dev/docs/libreoffice/convert
     """
 
     ENDPOINT_URL: Final[str] = "/forms/libreoffice/convert"
+
+    @staticmethod
+    def _reject_epub(name: str) -> None:
+        if name.lower().endswith(".epub"):
+            msg = f"Gotenberg 9 no longer converts .epub files, got {name!r}"
+            raise ValueError(msg)
 
     def convert(self, input_file_path: Path) -> Self:
         """
@@ -72,8 +61,11 @@ class _BaseOfficeDocumentToPdfRoute(
 
         Returns:
             LibreOfficeConvertRoute: This object itself for method chaining.
-        """
 
+        Raises:
+            ValueError: If the file is an .epub, which Gotenberg 9 no longer converts.
+        """
+        self._reject_epub(input_file_path.name)
         self._add_file_map(input_file_path)  # type: ignore[attr-defined]
         return self
 
@@ -105,14 +97,18 @@ class _BaseOfficeDocumentToPdfRoute(
 
         Returns:
             LibreOfficeConvertRoute: This object itself for method chaining.
+
+        Raises:
+            ValueError: If the name ends in .epub, which Gotenberg 9 no longer converts.
         """
+        self._reject_epub(name)
         self._add_in_memory_file(data, name=name, mime_type=mime_type)  # type: ignore[attr-defined]
         return self
 
 
-class SyncOfficeDocumentToPdfRoute(_BaseOfficeDocumentToPdfRoute, SyncBaseRoute):
+class SyncOfficeDocumentToPdfRoute(_BaseOfficeDocumentToPdfRoute, StagesMixin[SyncClientProtocol], SyncBaseRoute):
     pass
 
 
-class AsyncOfficeDocumentToPdfRoute(_BaseOfficeDocumentToPdfRoute, AsyncBaseRoute):
+class AsyncOfficeDocumentToPdfRoute(_BaseOfficeDocumentToPdfRoute, StagesMixin[AsyncClientProtocol], AsyncBaseRoute):
     pass
