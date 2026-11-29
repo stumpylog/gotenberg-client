@@ -122,6 +122,20 @@ class TestStagesMocked:
         assert request is not None
         assert b'name="stages"' not in request.content
 
+    def test_stages_without_any_upload_are_sent_as_multipart(
+        self,
+        mock_sync_client: SyncGotenbergClient,
+        httpx_mock: HTTPXMock,
+    ) -> None:
+        httpx_mock.add_response(method="POST")
+
+        make_sync_route(mock_sync_client).add_stage(DummyStage("flatten-form")).run()
+
+        request = httpx_mock.get_request()
+        assert request is not None
+        assert request.headers["Content-Type"].startswith("multipart/form-data")
+        assert sent_stages(httpx_mock) == [{"op": "flatten-form"}]
+
     def test_stage_file_uploaded_with_unique_name_in_json(
         self,
         mock_sync_client: SyncGotenbergClient,
@@ -290,6 +304,20 @@ class TestStagesAsyncMocked:
 
         assert sent_stages(httpx_mock) == [{"op": "merge"}, {"op": "insert", "sources": ["stage-1-annex.pdf"]}]
         verify_stream_contains(httpx_mock.get_request(), "stage-1-annex.pdf", "%PDF-annex")
+
+    async def test_stages_without_any_upload_are_sent_as_multipart(
+        self,
+        mock_async_client: AsyncGotenbergClient,
+        httpx_mock: HTTPXMock,
+    ) -> None:
+        httpx_mock.add_response(method="POST")
+
+        await make_async_route(mock_async_client).add_stage(DummyStage("flatten-form")).run()
+
+        request = httpx_mock.get_request()
+        assert request is not None
+        assert request.headers["Content-Type"].startswith("multipart/form-data")
+        assert sent_stages(httpx_mock) == [{"op": "flatten-form"}]
 
     async def test_no_stages_field_when_empty(
         self,
