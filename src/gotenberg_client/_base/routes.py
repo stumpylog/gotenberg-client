@@ -24,6 +24,7 @@ from gotenberg_client._http_backends._protocols import RequestFiles
 from gotenberg_client._http_backends._protocols import ResponseProtocol
 from gotenberg_client._http_backends._protocols import SyncClientProtocol
 from gotenberg_client._typing_compat import Self
+from gotenberg_client._utils import ForceMultipartList
 from gotenberg_client._utils import guess_mime_type
 from gotenberg_client.responses import GotenbergResponse
 from gotenberg_client.stages._protocol import Stage
@@ -394,7 +395,10 @@ class StagesMixin(BaseRoute[ClientT]):
             return form_data, files
         stage_files = _RouteStageFiles(stack)
         stages = [stage.to_stage(stage_files) for stage in self._stages]
-        return {**form_data, "stages": json.dumps(stages)}, [*files, *stage_files.resources]
+        # Gotenberg needs multipart/form-data. A request with stages but no upload (such as a URL conversion) has an
+        # empty file list, which every backend would encode as urlencoded, so force multipart.
+        uploads = ForceMultipartList([*files, *stage_files.resources])  # type: ignore[misc]
+        return {**form_data, "stages": json.dumps(stages)}, uploads
 
 
 class SyncBaseRoute(BaseRoute[SyncClientProtocol]):
