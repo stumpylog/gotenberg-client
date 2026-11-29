@@ -36,6 +36,21 @@ from tests.utils import ensure_gotenberg_healthy
 logger = logging.getLogger("gotenberg-client.tests")
 
 
+@pytest.hookimpl(trylast=True)
+def pytest_unconfigure(config: pytest.Config) -> None:
+    """
+    Close the socket pytest-rerunfailures opens in each xdist worker.
+
+    With xdist, every worker gets a ClientStatusDB whose socket connects to the controller's rerun counter.
+    The plugin never closes it, so each worker prints an unclosed socket ResourceWarning at interpreter exit.
+    """
+    if not hasattr(config, "workerinput"):
+        return
+    sock = getattr(getattr(config, "failures_db", None), "sock", None)
+    if sock is not None:
+        sock.close()
+
+
 def is_responsive(url):
     try:
         response = httpx.get(url)
