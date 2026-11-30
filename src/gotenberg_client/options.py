@@ -127,14 +127,16 @@ class PdfAFormat(StrEnum):
     """
     Represents the PDF/A archival formats supported by Gotenberg 9.
 
-    The value of each member is the name Gotenberg expects on the wire. The v1 routes accept
-    only A1b, A2b and A3b, the Gotenberg 9 `remediate` stage accepts all eleven.
+    The value of each member is the name Gotenberg expects on the wire. The `Remediate` stage accepts all
+    eleven levels. The LibreOffice `native_pdfa` route option accepts only A1b, A2b, A3b and A4 and raises
+    `ValueError` for the rest. `to_form` warns with a `DeprecationWarning` for A1a and returns an empty
+    dictionary instead of a `pdfa` field.
 
     Documentation:
       - https://gotenberg.dev/docs/pdf/remediate
 
     Attributes:
-        A1a: PDF/A-1a (deprecated for the v1 routes).
+        A1a: PDF/A-1a (`to_form` warns that it is deprecated and sends nothing).
         A1b: PDF/A-1b.
         A2a: PDF/A-2a.
         A2b: PDF/A-2b.
