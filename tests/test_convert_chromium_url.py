@@ -98,105 +98,9 @@ class TestConvertChromiumUrlMocked:
         httpx_mock.add_response(method="POST")
 
         route = mock_sync_client.chromium.url_to_pdf()
-        _ = route.url(webserver_docker_internal_url).media_type(emulation).run()
+        _ = route.url(webserver_docker_internal_url).emulated_media_type(emulation).run()
 
         verify_stream_contains(httpx_mock.get_request(), "emulatedMediaType", emulation)
-
-    @pytest.mark.parametrize(
-        ("method"),
-        ["prefer_css_page_size", "prefer_set_page_size"],
-    )
-    def test_convert_css_or_not_size(
-        self,
-        mock_sync_client: GotenbergClient,
-        webserver_docker_internal_url: str,
-        httpx_mock: HTTPXMock,
-        method: str,
-    ):
-        httpx_mock.add_response(method="POST")
-
-        route = mock_sync_client.chromium.url_to_pdf()
-        route.url(webserver_docker_internal_url)
-        getattr(route, method)()
-        _ = route.run()
-
-        verify_stream_contains(
-            httpx_mock.get_request(),
-            "preferCssPageSize",
-            "true" if method == "prefer_css_page_size" else "false",
-        )
-
-    @pytest.mark.parametrize(
-        ("method"),
-        ["background_graphics", "no_background_graphics"],
-    )
-    def test_convert_background_graphics_or_not(
-        self,
-        mock_sync_client: GotenbergClient,
-        webserver_docker_internal_url: str,
-        httpx_mock: HTTPXMock,
-        method: str,
-    ):
-        httpx_mock.add_response(method="POST")
-
-        route = mock_sync_client.chromium.url_to_pdf()
-        route.url(webserver_docker_internal_url)
-        getattr(route, method)()
-        _ = route.run()
-
-        verify_stream_contains(
-            httpx_mock.get_request(),
-            "printBackground",
-            "true" if method == "background_graphics" else "false",
-        )
-
-    @pytest.mark.parametrize(
-        ("method"),
-        ["hide_background", "show_background"],
-    )
-    def test_convert_hide_background_or_not(
-        self,
-        mock_sync_client: GotenbergClient,
-        webserver_docker_internal_url: str,
-        httpx_mock: HTTPXMock,
-        method: str,
-    ):
-        httpx_mock.add_response(method="POST")
-
-        route = mock_sync_client.chromium.url_to_pdf()
-        route.url(webserver_docker_internal_url)
-        getattr(route, method)()
-        _ = route.run()
-
-        verify_stream_contains(
-            httpx_mock.get_request(),
-            "omitBackground",
-            "true" if method == "hide_background" else "false",
-        )
-
-    @pytest.mark.parametrize(
-        ("method"),
-        ["fail_on_exceptions", "dont_fail_on_exceptions"],
-    )
-    def test_convert_fail_exceptions(
-        self,
-        mock_sync_client: GotenbergClient,
-        webserver_docker_internal_url: str,
-        httpx_mock: HTTPXMock,
-        method: str,
-    ):
-        httpx_mock.add_response(method="POST")
-
-        route = mock_sync_client.chromium.url_to_pdf()
-        route.url(webserver_docker_internal_url)
-        getattr(route, method)()
-        _ = route.run()
-
-        verify_stream_contains(
-            httpx_mock.get_request(),
-            "failOnConsoleExceptions",
-            "true" if method == "fail_on_exceptions" else "false",
-        )
 
     def test_convert_scale(
         self,
@@ -241,7 +145,7 @@ class TestConvertChromiumUrlMocked:
         httpx_mock.add_response(method="POST")
 
         route = mock_sync_client.chromium.url_to_pdf()
-        _ = route.url(webserver_docker_internal_url).render_wait(500).run()
+        _ = route.url(webserver_docker_internal_url).wait_delay(500).run()
 
         verify_stream_contains(
             httpx_mock.get_request(),
@@ -258,7 +162,7 @@ class TestConvertChromiumUrlMocked:
         # so no server (and no httpx_mock) is required.
         route = mock_sync_client.chromium.url_to_pdf()
         with pytest.raises(NegativeWaitDurationError):
-            route.url(webserver_docker_internal_url).render_wait(-1).run()
+            route.url(webserver_docker_internal_url).wait_delay(-1).run()
 
     def test_convert_url_render_expression(
         self,
@@ -269,7 +173,7 @@ class TestConvertChromiumUrlMocked:
         httpx_mock.add_response(method="POST")
 
         route = mock_sync_client.chromium.url_to_pdf()
-        _ = route.url(webserver_docker_internal_url).render_expression("wait while false;").run()
+        _ = route.url(webserver_docker_internal_url).wait_for_expression("wait while false;").run()
 
         verify_stream_contains(
             httpx_mock.get_request(),
@@ -305,7 +209,7 @@ class TestConvertChromiumUrlMocked:
         headers = {"X-Auth-Token": "Secure"}
 
         route = mock_sync_client.chromium.url_to_pdf()
-        _ = route.url(webserver_docker_internal_url).headers(headers).run()
+        _ = route.url(webserver_docker_internal_url).extra_http_headers(headers).run()
         verify_stream_contains(
             httpx_mock.get_request(),
             "extraHttpHeaders",
@@ -343,7 +247,7 @@ class TestConvertChromiumUrlMocked:
     ):
         httpx_mock.add_response(method="POST")
         route = mock_sync_client.chromium.url_to_pdf()
-        route.url(webserver_docker_internal_url).fail_on_resource_status_codes([HTTPStatus.NOT_FOUND]).run()
+        route.url(webserver_docker_internal_url).fail_on_resource_http_status_codes([HTTPStatus.NOT_FOUND]).run()
         verify_stream_contains(httpx_mock.get_request(), "failOnResourceHttpStatusCodes", "404")
 
     def test_ignore_resource_http_status_domains(
@@ -354,7 +258,7 @@ class TestConvertChromiumUrlMocked:
     ):
         httpx_mock.add_response(method="POST")
         route = mock_sync_client.chromium.url_to_pdf()
-        route.url(webserver_docker_internal_url).ignore_resource_status_domains(["cdn.example.com"]).run()
+        route.url(webserver_docker_internal_url).ignore_resource_http_status_domains(["cdn.example.com"]).run()
         verify_stream_contains(httpx_mock.get_request(), "ignoreResourceHttpStatusDomains", "cdn.example.com")
 
     def test_string_header(

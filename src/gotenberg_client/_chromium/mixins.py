@@ -118,24 +118,17 @@ class CssPageSizeMixin:
     See [documentation](https://gotenberg.dev/docs/routes#page-properties-chromium) for more details.
     """
 
-    def prefer_css_page_size(self) -> Self:
+    def prefer_css_page_size(self, *, prefer: bool) -> Self:
         """
-        Sets the 'preferCssPageSize' property to 'true'.
+        Sets the 'preferCssPageSize' property: whether a page size the CSS declares wins over the paper size.
+
+        Args:
+            prefer: True to use the CSS page size, False to use the paper size.
 
         Returns:
             self: The current instance of the class, allowing for method chaining.
         """
-        self._form_data.update(bool_to_form("preferCssPageSize", True))  # type: ignore[attr-defined,misc]
-        return self
-
-    def prefer_set_page_size(self) -> Self:
-        """
-        Sets the 'preferCssPageSize' property to 'false'.
-
-        Returns:
-            self: The current instance of the class, allowing for method chaining.
-        """
-        self._form_data.update(bool_to_form("preferCssPageSize", False))  # type: ignore[attr-defined,misc]
+        self._form_data.update(bool_to_form("preferCssPageSize", prefer))  # type: ignore[attr-defined,misc]
         return self
 
 
@@ -167,7 +160,7 @@ class PrintBackgroundMixin:
 
     def print_background(self, *, print_background: bool) -> Self:
         """
-        Enables or disables printing the page background.
+        Sets the 'printBackground' property, whether the page background is printed.
 
         Args:
             print_background: True to print the background, False to not print it.
@@ -178,24 +171,6 @@ class PrintBackgroundMixin:
         self._form_data.update(bool_to_form("printBackground", print_background))  # type: ignore[attr-defined,misc]
         return self
 
-    def background_graphics(self) -> Self:
-        """
-        Enables printing of the page background.  Equivalent to print_background(print_background=True).
-
-        Returns:
-            self: The current instance of the class, allowing for method chaining.
-        """
-        return self.print_background(print_background=True)
-
-    def no_background_graphics(self) -> Self:
-        """
-        Disables printing of the page background. Equivalent to print_background(print_background=False).
-
-        Returns:
-            self: The current instance of the class, allowing for method chaining.
-        """
-        return self.print_background(print_background=False)
-
 
 class OmitBackgroundMixin:
     """
@@ -204,7 +179,7 @@ class OmitBackgroundMixin:
 
     def omit_background(self, *, omit_background: bool) -> Self:
         """
-        Enables or disables the omission of the page background.
+        Sets the 'omitBackground' property, whether the default white background is left transparent.
 
         Args:
             omit_background: True to omit the background, False to include it.
@@ -214,24 +189,6 @@ class OmitBackgroundMixin:
         """
         self._form_data.update(bool_to_form("omitBackground", omit_background))  # type: ignore[attr-defined,misc]
         return self
-
-    def hide_background(self) -> Self:
-        """
-        Omits the page background. Equivalent to omit_background(omit_background=True).
-
-        Returns:
-            self: The current instance of the class, allowing for method chaining.
-        """
-        return self.omit_background(omit_background=True)
-
-    def show_background(self) -> Self:
-        """
-        Includes the page background. Equivalent to omit_background(omit_background=False).
-
-        Returns:
-            self: The current instance of the class, allowing for method chaining.
-        """
-        return self.omit_background(omit_background=False)
 
 
 class PageOrientMixin:
@@ -360,9 +317,9 @@ class RenderControlMixin:
 
     """
 
-    def render_wait(self, wait: float | timedelta) -> Self:
+    def wait_delay(self, wait: float | timedelta) -> Self:
         """
-        Specifies the delay before rendering begins.
+        Sets the 'waitDelay' property, the delay before rendering begins.
 
         Args:
             wait: The delay before rendering begins. This can be a float or integer
@@ -380,9 +337,9 @@ class RenderControlMixin:
         self._form_data.update({"waitDelay": f"{time_s}s"})  # type: ignore[attr-defined,misc]
         return self
 
-    def render_expression(self, expr: str) -> Self:
+    def wait_for_expression(self, expr: str) -> Self:
         """
-        Specifies an expression to wait for before rendering begins.
+        Sets the 'waitForExpression' property, a JavaScript expression that must be true before rendering begins.
 
         Args:
             expr: The expression to wait for.  The exact format and behavior depend
@@ -416,9 +373,9 @@ class EmulatedMediaMixin:
     See [documentation](https://gotenberg.dev/docs/routes#emulated-media-type-chromium) for more details.
     """
 
-    def media_type(self, media_type: Literal["print", "screen"]) -> Self:
+    def emulated_media_type(self, media_type: Literal["print", "screen"]) -> Self:
         """
-        Specifies the emulated media type.
+        Sets the 'emulatedMediaType' property, the CSS media type the page is rendered for.
 
         Args:
           media_type: The media type to emulate.  Must be either "print" or "screen".
@@ -458,10 +415,17 @@ class CustomHTTPHeaderMixin:
     """
 
     def user_agent(self, agent: str) -> Self:
+        """
+        Sets the 'userAgent' property, the User-Agent header Chromium sends.
+        """
         self._form_data.update({"userAgent": agent})  # type: ignore[attr-defined,misc]
         return self
 
-    def headers(self, headers: dict[str, str]) -> Self:
+    def extra_http_headers(self, headers: dict[str, str]) -> Self:
+        """
+        Sets the 'extraHttpHeaders' property, headers Chromium adds to every request it makes. The mapping is
+        JSON encoded for you.
+        """
         json_str = json.dumps(headers)
         self._form_data.update({"extraHttpHeaders": json_str})  # type: ignore[attr-defined,misc]
         return self
@@ -472,7 +436,10 @@ class InvalidStatusCodesMixin:
     https://gotenberg.dev/docs/routes#invalid-http-status-codes-chromium
     """
 
-    def fail_on_status_codes(self, codes: Iterable[HTTPStatus]) -> Self:
+    def fail_on_http_status_codes(self, codes: Iterable[HTTPStatus]) -> Self:
+        """
+        Sets the 'failOnHttpStatusCodes' property, the status codes of the main page that fail the conversion.
+        """
         codes_str = ",".join([str(int(x)) for x in codes])
         self._form_data.update({"failOnHttpStatusCodes": f"[{codes_str}]"})  # type: ignore[attr-defined,misc]
         return self
@@ -493,24 +460,16 @@ class ConsoleExceptionMixin:
     https://gotenberg.dev/docs/routes#console-exceptions-chromium
     """
 
-    def fail_on_console_exception(self, *, fail_on_console_exception: bool) -> Self:
+    def fail_on_console_exceptions(self, *, fail: bool) -> Self:
         """
-        Enable or disable failing on console exceptions
+        Sets the 'failOnConsoleExceptions' property, whether a JavaScript exception on the page fails the
+        conversion.
+
+        Args:
+            fail: True to fail on an exception, False to ignore exceptions.
         """
-        self._form_data.update(bool_to_form("failOnConsoleExceptions", fail_on_console_exception))  # type: ignore[attr-defined,misc]
+        self._form_data.update(bool_to_form("failOnConsoleExceptions", fail))  # type: ignore[attr-defined,misc]
         return self
-
-    def fail_on_exceptions(self) -> Self:
-        """
-        Enable failing on console exceptions
-        """
-        return self.fail_on_console_exception(fail_on_console_exception=True)
-
-    def dont_fail_on_exceptions(self) -> Self:
-        """
-        Disable failing on console exceptions
-        """
-        return self.fail_on_console_exception(fail_on_console_exception=False)
 
     def fail_on_console_message_types(self, types: Iterable[ConsoleMessageType]) -> Self:
         """
@@ -523,24 +482,18 @@ class ConsoleExceptionMixin:
         return self
 
 
-class PerformanceModeMixin:
+class NetworkIdleMixin:
     """
-    Enables or disables performance mode by controlling the skipNetworkIdleEvent behavior.
-
-    See [documentation](https://gotenberg.dev/docs/routes#performance-mode-chromium) for more details.
-
-    Gotenberg 9 skips the network idle event unless told otherwise.
+    https://gotenberg.dev/docs/chromium/convert-html#wait-for-the-network
+    Controls whether Chromium waits for the network to go idle before rendering.
     """
 
-    def performance_mode(self, *, use_performance_mode: bool) -> Self:
-        self._form_data.update(bool_to_form("skipNetworkIdleEvent", use_performance_mode))  # type: ignore[attr-defined,misc]
+    def skip_network_idle_event(self, *, skip: bool) -> Self:
+        """
+        Sets the 'skipNetworkIdleEvent' property. Gotenberg 9 skips the event by default, `False` waits.
+        """
+        self._form_data.update(bool_to_form("skipNetworkIdleEvent", skip))  # type: ignore[attr-defined,misc]
         return self
-
-    def skip_network_idle(self) -> Self:
-        return self.performance_mode(use_performance_mode=True)
-
-    def use_network_idle(self) -> Self:
-        return self.performance_mode(use_performance_mode=False)
 
 
 class ScreenShotSettingsMixin:
@@ -560,27 +513,24 @@ class ScreenShotSettingsMixin:
         return self
 
     def clip(self, *, clip: bool) -> Self:
+        """
+        Sets the 'clip' property, whether the screenshot is cut to the `width` and `height`.
+        """
         self._form_data.update(bool_to_form("clip", clip))  # type: ignore[attr-defined,misc]
         return self
 
-    def clip_to_dimensions(self) -> Self:
-        return self.clip(clip=True)
-
-    def no_clip_to_dimensions(self) -> Self:
-        return self.clip(clip=False)
-
-    def output_format(self, output_format: Literal["png", "jpeg", "webp"] = "png") -> Self:
+    def format(self, image_format: Literal["png", "jpeg", "webp"]) -> Self:
         """
-        Sets the output format for the screenshot.
+        Sets the 'format' property, the image format of the screenshot. Gotenberg uses "png" when it is not set.
 
         Args:
-            output_format (Literal["png", "jpeg", "webp"], optional): The desired output format. Defaults to "png".
+            image_format (Literal["png", "jpeg", "webp"]): The image format.
 
         Returns:
             ScreenshotRoute: This object itself for method chaining.
         """
 
-        self._form_data.update({"format": output_format})  # type: ignore[attr-defined,misc]
+        self._form_data.update({"format": image_format})  # type: ignore[attr-defined,misc]
         return self
 
     def quality(self, quality: int) -> Self:
@@ -619,27 +569,15 @@ class ScreenShotSettingsMixin:
         self._form_data.update({"deviceScaleFactor": str(factor)})  # type: ignore[attr-defined,misc]
         return self
 
-    def image_optimize(self, *, optimize_for_speed: bool) -> Self:
-        self._form_data.update(bool_to_form("optimizeForSpeed", optimize_for_speed))  # type: ignore[attr-defined,misc]
+    def optimize_for_speed(self, *, optimize: bool) -> Self:
+        """
+        Sets the 'optimizeForSpeed' property: True encodes the image faster, False makes it smaller.
+
+        Returns:
+            ScreenshotRoute: This object itself for method chaining.
+        """
+        self._form_data.update(bool_to_form("optimizeForSpeed", optimize))  # type: ignore[attr-defined,misc]
         return self
-
-    def image_optimize_for_speed(self) -> Self:
-        """
-        Sets the optimization mode to prioritize speed.
-
-        Returns:
-            ScreenshotRoute: This object itself for method chaining.
-        """
-        return self.image_optimize(optimize_for_speed=True)
-
-    def image_optimize_for_quality(self) -> Self:
-        """
-        Sets the optimization mode to prioritize size reduction.
-
-        Returns:
-            ScreenshotRoute: This object itself for method chaining.
-        """
-        return self.image_optimize(optimize_for_speed=False)
 
 
 class WaitForSelectorMixin:
@@ -675,7 +613,11 @@ class ResourceStatusCodesMixin:
     Fail the conversion if any loaded resource returns one of the specified HTTP status codes.
     """
 
-    def fail_on_resource_status_codes(self, codes: Iterable[HTTPStatus]) -> Self:
+    def fail_on_resource_http_status_codes(self, codes: Iterable[HTTPStatus]) -> Self:
+        """
+        Sets the 'failOnResourceHttpStatusCodes' property, the status codes of a loaded resource that fail the
+        conversion.
+        """
         codes_str = ",".join([str(int(x)) for x in codes])
         self._form_data.update({"failOnResourceHttpStatusCodes": f"[{codes_str}]"})  # type: ignore[attr-defined,misc]
         return self
@@ -687,7 +629,10 @@ class IgnoreResourceDomainsMixin:
     Domains to exclude from resource status code checking.
     """
 
-    def ignore_resource_status_domains(self, domains: list[str]) -> Self:
+    def ignore_resource_http_status_domains(self, domains: list[str]) -> Self:
+        """
+        Sets the 'ignoreResourceHttpStatusDomains' property, the domains whose resources the status code check skips.
+        """
         self._form_data.update({"ignoreResourceHttpStatusDomains": json.dumps(domains)})  # type: ignore[attr-defined,misc]
         return self
 

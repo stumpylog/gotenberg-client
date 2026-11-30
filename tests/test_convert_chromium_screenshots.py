@@ -48,7 +48,7 @@ class TestConvertChromiumScreenshotFromUrl:
         image_format: Literal["png", "webp", "jpeg"],
     ):
         route = sync_client.chromium.screenshot_url()
-        resp = route.url(webserver_docker_internal_url).output_format(image_format).run_with_retry()
+        resp = route.url(webserver_docker_internal_url).format(image_format).run_with_retry()
 
         assert resp.status_code == HTTPStatus.OK
         assert "Content-Type" in resp.headers
@@ -91,7 +91,7 @@ class TestConvertChromiumScreenshotFromUrl:
 
     def test_screenshot_optimize_speed(self, sync_client: GotenbergClient, webserver_docker_internal_url: str):
         route = sync_client.chromium.screenshot_url()
-        resp = route.url(webserver_docker_internal_url).image_optimize_for_speed().run_with_retry()
+        resp = route.url(webserver_docker_internal_url).optimize_for_speed(optimize=True).run_with_retry()
 
         assert resp.status_code == HTTPStatus.OK
         assert "Content-Type" in resp.headers
@@ -99,7 +99,7 @@ class TestConvertChromiumScreenshotFromUrl:
 
     def test_screenshot_optimize_quality(self, sync_client: GotenbergClient, webserver_docker_internal_url: str):
         route = sync_client.chromium.screenshot_url()
-        resp = route.url(webserver_docker_internal_url).image_optimize_for_quality().run_with_retry()
+        resp = route.url(webserver_docker_internal_url).optimize_for_speed(optimize=False).run_with_retry()
 
         assert resp.status_code == HTTPStatus.OK
         assert "Content-Type" in resp.headers
@@ -107,7 +107,7 @@ class TestConvertChromiumScreenshotFromUrl:
 
     def test_network_idle_on(self, sync_client: GotenbergClient, webserver_docker_internal_url: str):
         route = sync_client.chromium.screenshot_url()
-        resp = route.url(webserver_docker_internal_url).skip_network_idle().run_with_retry()
+        resp = route.url(webserver_docker_internal_url).skip_network_idle_event(skip=True).run_with_retry()
 
         assert resp.status_code == HTTPStatus.OK
         assert "Content-Type" in resp.headers
@@ -115,7 +115,7 @@ class TestConvertChromiumScreenshotFromUrl:
 
     def test_network_idle_off(self, sync_client: GotenbergClient, webserver_docker_internal_url: str):
         route = sync_client.chromium.screenshot_url()
-        resp = route.url(webserver_docker_internal_url).use_network_idle().run_with_retry()
+        resp = route.url(webserver_docker_internal_url).skip_network_idle_event(skip=False).run_with_retry()
 
         assert resp.status_code == HTTPStatus.OK
         assert "Content-Type" in resp.headers
@@ -131,7 +131,7 @@ class TestConvertChromiumScreenshotFromUrl:
 
     def test_clipping(self, sync_client: GotenbergClient, webserver_docker_internal_url: str):
         route = sync_client.chromium.screenshot_url()
-        resp = route.url(webserver_docker_internal_url).no_clip_to_dimensions().clip_to_dimensions().run_with_retry()
+        resp = route.url(webserver_docker_internal_url).clip(clip=False).clip(clip=True).run_with_retry()
 
         assert resp.status_code == HTTPStatus.OK
         assert "Content-Type" in resp.headers
@@ -141,7 +141,7 @@ class TestConvertChromiumScreenshotFromUrl:
         route = sync_client.chromium.screenshot_url()
         resp = (
             route.url(webserver_docker_internal_url)
-            .fail_on_status_codes([HTTPStatus.INTERNAL_SERVER_ERROR, HTTPStatus.NETWORK_AUTHENTICATION_REQUIRED])
+            .fail_on_http_status_codes([HTTPStatus.INTERNAL_SERVER_ERROR, HTTPStatus.NETWORK_AUTHENTICATION_REQUIRED])
             .run_with_retry()
         )
 
@@ -151,7 +151,7 @@ class TestConvertChromiumScreenshotFromUrl:
 
     def test_status_codes_empty(self, sync_client: GotenbergClient, webserver_docker_internal_url: str):
         route = sync_client.chromium.screenshot_url()
-        resp = route.url(webserver_docker_internal_url).fail_on_status_codes([]).run_with_retry()
+        resp = route.url(webserver_docker_internal_url).fail_on_http_status_codes([]).run_with_retry()
 
         assert resp.status_code == HTTPStatus.OK
         assert "Content-Type" in resp.headers

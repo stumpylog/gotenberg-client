@@ -174,7 +174,7 @@ with GotenbergClient("http://localhost:3000") as client:
         .markdown_file(Path("readme.md"))
         .size(A4)
         .resource(Path("styles.css"))
-        .fail_on_exceptions()
+        .fail_on_console_exceptions(fail=True)
         .run()
     )
 ```
