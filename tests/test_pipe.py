@@ -117,9 +117,18 @@ class TestPipeMocked:
         with pytest.raises(ValueError, match="name is required"):
             pdf_api.pipe().add_file(source)
 
-    async def test_empty_name_rejected(self, pdf_api):
+    @pytest.mark.parametrize("name", ["", " ", "\t\n"])
+    async def test_empty_name_rejected(self, pdf_api, name: str):
         with pytest.raises(ValueError, match="must not be empty"):
-            pdf_api.pipe().add_file(PAYLOAD, name="")
+            pdf_api.pipe().add_file(PAYLOAD, name=name)
+
+    @pytest.mark.parametrize("name", ["a/x.pdf", "../x.pdf", "a\\x.pdf", "/x.pdf", "x.pdf/", ".", ".."])
+    async def test_path_like_name_rejected(self, pdf_api, name: str, sample_directory: Path):
+        # The server keeps only the base name of an upload, so a/x.pdf and b/x.pdf would both arrive as x.pdf
+        with pytest.raises(ValueError, match="not a plain file name"):
+            pdf_api.pipe().add_file(PAYLOAD, name=name)
+        with pytest.raises(ValueError, match="not a plain file name"):
+            pdf_api.pipe().add_file(sample_directory / "sample1.pdf", name=name)
 
     @pytest.mark.parametrize("name", ["stage-1-a.pdf", "stage-12-x", "stage-0-.pdf"])
     async def test_stage_upload_name_rejected(self, pdf_api, name: str, sample_directory: Path):

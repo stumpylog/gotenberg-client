@@ -17,6 +17,7 @@ from gotenberg_client._base import AsyncBaseRoute
 from gotenberg_client._base import SyncBaseRoute
 from gotenberg_client._base.routes import BaseRoute
 from gotenberg_client._base.routes import StagesMixin
+from gotenberg_client._base.routes import _require_plain_file_name
 from gotenberg_client._common import ArchivesMixin
 from gotenberg_client._common import ClientT
 from gotenberg_client._common import DownloadFromMixin
@@ -44,7 +45,8 @@ class _PdfInputsMixin(BaseRoute[ClientT]):
 
     A path's own file name is the upload name unless `name` is set, and `bytes` and `BinaryIO` sources need
     `name`. Names must be unique, and a name that begins with `stage-`, a number and a dash is rejected, as
-    the files stages upload use those.
+    the files stages upload use those. A name must be a plain file name: Gotenberg keeps only the base name of an
+    upload, so a name with `/` or `\\`, or the name `.` or `..`, is rejected.
     """
 
     def add_file(self, source: Path | bytes | BinaryIO, *, name: str | None = None) -> Self:
@@ -60,17 +62,19 @@ class _PdfInputsMixin(BaseRoute[ClientT]):
             Self: This object itself for method chaining.
 
         Raises:
-            ValueError: If `name` is missing for a `bytes` or `BinaryIO` source, is empty, begins with
-                `stage-`, a number and a dash, or another input already uses it.
+            ValueError: If `name` is missing for a `bytes` or `BinaryIO` source, is empty or only whitespace,
+                contains `/` or `\\`, is `.` or `..`, begins with `stage-`, a number and a dash, or another input
+                already uses it.
         """
         if name is None:
             if not isinstance(source, Path):
                 msg = "name is required when the source is bytes or a binary stream"
                 raise ValueError(msg)
             name = source.name
-        if not name:
+        if not name.strip():
             msg = "name must not be empty"
             raise ValueError(msg)
+        _require_plain_file_name(name)
         if _STAGE_UPLOAD_NAME.match(name):
             msg = f"{name!r} looks like the upload of a file a stage references, choose another name"
             raise ValueError(msg)

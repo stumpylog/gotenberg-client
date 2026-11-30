@@ -225,6 +225,22 @@ class TestStagesMocked:
         assert sent_stages(httpx_mock) == [{"op": "attach", "source": "stage-1-data.xml"}]
         verify_stream_contains(httpx_mock.get_request(), "stage-1-data.xml", "streamed")
 
+    @pytest.mark.parametrize("name", ["dir/data.xml", "dir\\data.xml"])
+    def test_stage_name_with_path_separator_rejected(
+        self,
+        mock_sync_client: SyncGotenbergClient,
+        httpx_mock: HTTPXMock,
+        name: str,
+    ) -> None:
+        class NamedStage:
+            def to_stage(self, files: StageFiles) -> dict[str, JsonValue]:
+                return {"op": "attach", "source": files.add(io.BytesIO(b"streamed"), name=name)}
+
+        with pytest.raises(ValueError, match="not a plain file name"):
+            make_sync_route(mock_sync_client).add_stage(NamedStage()).run()
+
+        assert httpx_mock.get_requests() == []
+
     def test_stage_files_closed_after_run(
         self,
         mock_sync_client: SyncGotenbergClient,

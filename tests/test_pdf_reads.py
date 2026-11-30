@@ -244,6 +244,11 @@ class TestPdfReadsMocked:
             route.add_file(PAYLOAD)
         with pytest.raises(ValueError, match="stage"):
             route.add_file(PAYLOAD, name="stage-1-x.pdf")
+        for bad in ("a/x.pdf", "a\\x.pdf", "..", "."):
+            with pytest.raises(ValueError, match="not a plain file name"):
+                route.add_file(PAYLOAD, name=bad)
+        with pytest.raises(ValueError, match="must not be empty"):
+            route.add_file(PAYLOAD, name="  ")
 
     @pytest.mark.parametrize("name", ROUTE_NAMES)
     async def test_password_sent(self, pdf_api, httpx_mock: HTTPXMock, name: str):
