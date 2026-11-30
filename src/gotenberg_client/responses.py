@@ -10,6 +10,7 @@ from typing import TypedDict
 from urllib.parse import unquote
 
 from gotenberg_client._errors import CannotExtractHereError
+from gotenberg_client._errors import InvalidResponseError
 from gotenberg_client._errors import WrongResponseKindError
 
 
@@ -246,6 +247,8 @@ class GotenbergResponse:
 
         The UTF-8 ``filename*`` parameter is preferred over the ASCII ``filename`` fallback.
         Returns None when the header or the filename is absent.
+
+        The name comes from the server and is not sanitized: do not join it onto a directory path without checking it.
         """
         disposition = self._header("Content-Disposition")
         if disposition is None:
@@ -289,14 +292,30 @@ class GotenbergResponse:
         """
         Return the members of the ZIP archive this response holds, as filename -> bytes.
 
+        The member names come from the server and are not sanitized: do not join them onto a directory path without
+        checking them first.
+
         Raises:
             WrongResponseKindError: If the response is a single file, not a ZIP archive.
+            InvalidResponseError: If the body is not a readable ZIP archive, or two members share a name.
         """
         if not self.is_zip:
             msg = "Response is a single file, not a ZIP archive; use single() instead"
             raise WrongResponseKindError(msg)
-        with zipfile.ZipFile(BytesIO(self.content), mode="r") as zipref:
-            return {info.filename: zipref.read(info) for info in zipref.infolist() if not info.is_dir()}
+        try:
+            with zipfile.ZipFile(BytesIO(self.content), mode="r") as zipref:
+                members: dict[str, bytes] = {}
+                for info in zipref.infolist():
+                    if info.is_dir():
+                        continue
+                    if info.filename in members:
+                        msg = f"The ZIP archive holds more than one member named {info.filename!r}"
+                        raise InvalidResponseError(msg)
+                    members[info.filename] = zipref.read(info)
+                return members
+        except zipfile.BadZipFile as e:
+            msg = f"The response says it is a ZIP archive but its body is not a readable ZIP archive: {e}"
+            raise InvalidResponseError(msg) from e
 
     def to_file(self, file_path: Path) -> None:
         """

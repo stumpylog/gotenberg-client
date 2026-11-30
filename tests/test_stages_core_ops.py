@@ -171,6 +171,7 @@ def test_attach_bytes_and_name_override() -> None:
         pytest.param(lambda: Split(every=1, ranges=["1"]), id="split-both"),
         pytest.param(lambda: Split(every=0), id="split-zero"),
         pytest.param(lambda: Split(ranges=[]), id="split-empty-ranges"),
+        pytest.param(lambda: Split(ranges="1-3"), id="split-ranges-string"),
         pytest.param(lambda: Rotate(45), id="rotate-not-90"),
         pytest.param(lambda: Insert(b"x", at=-1), id="insert-negative"),
         pytest.param(Encrypt, id="encrypt-no-password"),

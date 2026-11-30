@@ -244,25 +244,13 @@ class TestDownloadFromUrl:
 
 
 class TestPdfAFormat:
-    @pytest.mark.parametrize(
-        ("fmt", "expected"),
-        [
-            (PdfAFormat.A1b, {"pdfa": "PDF/A-1b"}),
-            (PdfAFormat.A2b, {"pdfa": "PDF/A-2b"}),
-            (PdfAFormat.A3b, {"pdfa": "PDF/A-3b"}),
-        ],
-    )
-    def test_to_form(self, fmt: PdfAFormat, expected: dict[str, str]) -> None:
-        assert fmt.to_form() == expected
+    def test_no_v8_to_form(self) -> None:
+        # Gotenberg 9 has no `pdfa` field: native_pdfa() and Remediate send the value themselves
+        assert not hasattr(PdfAFormat, "to_form")
 
-    def test_a1a_returns_empty_dict(self) -> None:
-        with pytest.warns(DeprecationWarning, match="PDF/A-1a is deprecated"):
-            result = PdfAFormat.A1a.to_form()
-        assert result == {}
-
-    def test_a1a_emits_deprecation_warning_message(self) -> None:
-        with pytest.warns(DeprecationWarning, match="PDF/A-1a is deprecated"):
-            PdfAFormat.A1a.to_form()
+    def test_values_are_the_wire_names(self) -> None:
+        assert PdfAFormat.A1a == "PDF/A-1a"
+        assert len(PdfAFormat) == 11
 
 
 class TestPageOrientation:

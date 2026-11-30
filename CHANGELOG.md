@@ -18,7 +18,7 @@ Version 2 targets Gotenberg 9 only. Gotenberg 8 users stay on 1.x, 1.2.0 is the 
 - `add_file()` on the pipe and read routes raises `ValueError` for a name that is blank, contains `/` or `\`, or is `.` or `..`, because Gotenberg keeps only the base name of an upload and two such inputs would silently replace each other. `StageFiles.add()` rejects a `name` with `/` or `\` the same way
 - Six PDF read routes on `client.pdf`: `info()`, `validate()`, `metadata()`, `bookmarks()`, `attachments()` and `form()`. Each returns a typed dict keyed by the upload name of each PDF
 - A single `GotenbergResponse` type for every conversion and pipe route, with `single()`, `files()`, `is_zip`, `filename`, `to_file()`, `extract_to()` and the `remediation_residual` and `remediation_rolled_back` properties
-- `WrongResponseKindError`, raised when a response is read as the wrong kind, and `InvalidResponseError`, raised when a read route gets a body that is not the expected JSON
+- `WrongResponseKindError`, raised when a response is read as the wrong kind, and `InvalidResponseError`, raised when a read route gets a body that is not the expected JSON, and by `files()` when a ZIP body is unreadable or holds two members with the same name
 - New Gotenberg 9 options: `paper_size()` with a `PaperSize` enum on Chromium and LibreOffice, `archives()` for ZIP uploads, `wait_for_window_status()`, `selector()`, `device_scale_factor()` and `fail_on_console_message_types()` on Chromium, and `native_pdfa()`, `native_pdfua()`, `native_tagged_pdf()` and `size()` on LibreOffice
 - `PdfUaFormat`, `StampFont`, `RenderFormat` and `FacturXLevel` enums in `gotenberg_client.options`
 - `DownloadFromUrl.filename`. The pinned Gotenberg 9.0.0 image ignores it
@@ -45,6 +45,7 @@ Version 2 targets Gotenberg 9 only. Gotenberg 8 users stay on 1.x, 1.2.0 is the 
 - Breaking: the options Gotenberg 9 dropped: `optimize_images()` and `image_quality()`, the merge bookmark options, watermark and stamp anchors, relative sizing, page numbers and font choice, arbitrary metadata tags, `DownloadFromUrl.field` and `DownloadFromUrl.embedded`, `first_page_on_left()` and the Chromium form reset options
 - Breaking: the Chromium alias methods `background_graphics()`, `no_background_graphics()`, `hide_background()`, `show_background()`, `prefer_set_page_size()`, `fail_on_exceptions()`, `dont_fail_on_exceptions()`, `skip_network_idle()`, `use_network_idle()`, `clip_to_dimensions()`, `no_clip_to_dimensions()`, `image_optimize_for_speed()` and `image_optimize_for_quality()`. Use the single method for the field, such as `print_background(print_background=False)`
 - Breaking: `add_error_webhook_url()` and `set_error_webhook_http_method()`, since errors arrive as `webhook.error` events
+- Breaking: `PdfAFormat.to_form()`, which sent the Gotenberg 8 `pdfa` field. `native_pdfa()` and the `Remediate` stage send the value themselves
 - Breaking: `WatermarkStampOptions`, `WatermarkStampSource`, `RotateAngle`, `TrappedStatus`, `InvalidKeywordError` and `InvalidPdfRevisionError`
 
 ## [1.2.0] - 2026-11-05

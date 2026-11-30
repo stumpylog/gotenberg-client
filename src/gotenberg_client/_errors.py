@@ -90,7 +90,10 @@ class WrongResponseKindError(BaseClientError):
 
 class InvalidResponseError(BaseClientError):
     """
-    Raised when Gotenberg answers a read route with a body that is not the JSON object it should be.
+    Raised when Gotenberg answers with a body that does not match what the response should hold.
+
+    For example, a read route answering something other than the JSON object it should, or a ZIP response whose
+    body is not a readable ZIP archive or holds two members with the same name.
     """
 
 
