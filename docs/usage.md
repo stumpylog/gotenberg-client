@@ -315,7 +315,10 @@ with GotenbergClient("http://localhost:3000") as client:
         resp = route.index(Path("index.html")).run()
     except HttpStatusError as e:
         print(f"Gotenberg returned {e.response.status_code}")
+        print(str(e))
 ```
+
+The message of the error, `str(e)`, is the status code and the body Gotenberg answered, which names the problem. For a pipe request whose stages are in the wrong order it reads `Gotenberg answered 400: Invalid form data: form field 'stages' is invalid: stage 1: "decrypt" must be the first stage`. A body longer than 1000 characters is cut and ends with `[truncated]`, and the full body stays in `e.response.content`.
 
 If you were previously catching `httpx.HTTPStatusError`, update to `HttpStatusError`
 when upgrading to this version.
@@ -337,8 +340,15 @@ with GotenbergClient("http://localhost:3000") as client:
             retry_scale=2.0,  # multiplier applied after each attempt (default: 2.0)
         )
     except MaxRetriesExceededError as e:
-        print(f"Gave up after retries, last status: {e.response.status_code}")
+        print(f"Gave up after {e.attempts} attempts, last status: {e.response.status_code}")
+        print(str(e))  # Gave up after 5 attempts, Gotenberg answered 503: ...
 ```
 
-The default retry pattern waits 5 s, 10 s, 20 s, 40 s, then 80 s between attempts.
-Only 5xx server errors trigger retries; 4xx client errors raise `HttpStatusError` immediately.
+With the defaults, up to 5 attempts are made, waiting 5 s, 10 s, 20 s and then 40 s between them, with no wait after the last attempt. `max_retry_count` must be at least 1.
+
+What is retried:
+
+- A 5xx answer is retried. When the last attempt also answers 5xx, `MaxRetriesExceededError` is raised, with the last `HttpStatusError` as its `__cause__`.
+- A 4xx answer raises `HttpStatusError` immediately, without a retry.
+- A transport error, when the request got no answer at all (such as a refused connection or a timeout), is retried too. When the last attempt also fails this way, that last error of the HTTP backend propagates unchanged, such as `httpx.ConnectError`, just as `run()` raises it.
+- An error raised while building the request, such as `FileNotFoundError` for a missing input file or an exception from your own stage's `to_stage`, propagates at once, before any request is sent and without a wait.
