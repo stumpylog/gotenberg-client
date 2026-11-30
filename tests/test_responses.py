@@ -9,6 +9,7 @@ import pytest
 
 from gotenberg_client import CannotExtractHereError
 from gotenberg_client import GotenbergResponse
+from gotenberg_client import InvalidResponseError
 from gotenberg_client import WrongResponseKindError
 
 _PDF = b"%PDF-1.7\n%fake pdf\n"
@@ -69,6 +70,33 @@ def test_files_on_zip_returns_name_to_bytes() -> None:
 def test_files_on_pdf_raises() -> None:
     with pytest.raises(WrongResponseKindError):
         _pdf_response().files()
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param(b"", id="empty-body"),
+        pytest.param(b"not a zip at all", id="garbage-bytes"),
+    ],
+)
+def test_files_on_corrupt_zip_raises_invalid_response(body: bytes) -> None:
+    resp = GotenbergResponse(200, {"Content-Type": "application/zip"}, body)
+
+    with pytest.raises(InvalidResponseError, match="not a readable ZIP archive") as exc_info:
+        resp.files()
+    assert isinstance(exc_info.value.__cause__, zipfile.BadZipFile)
+
+
+def test_files_with_duplicate_member_names_raises() -> None:
+    buffer = BytesIO()
+    with zipfile.ZipFile(buffer, mode="w") as zf:
+        zf.writestr("part.pdf", b"first")
+        with pytest.warns(UserWarning, match="Duplicate name"):
+            zf.writestr("part.pdf", b"second")
+    resp = GotenbergResponse(200, {"Content-Type": "application/zip"}, buffer.getvalue())
+
+    with pytest.raises(InvalidResponseError, match=r"'part\.pdf'"):
+        resp.files()
 
 
 @pytest.mark.parametrize(

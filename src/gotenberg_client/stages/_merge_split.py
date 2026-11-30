@@ -43,6 +43,9 @@ class Split:
         if self.every is not None and self.every < 1:
             msg = "Split 'every' must be at least 1"
             raise ValueError(msg)
+        if isinstance(self.ranges, str):
+            msg = "Split 'ranges' must be a sequence of page selections, such as ['1-3'], not a string"
+            raise ValueError(msg)  # noqa: TRY004
         if self.ranges is not None and len(self.ranges) == 0:
             msg = "Split 'ranges' must not be empty"
             raise ValueError(msg)

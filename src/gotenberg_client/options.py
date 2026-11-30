@@ -129,14 +129,13 @@ class PdfAFormat(StrEnum):
 
     The value of each member is the name Gotenberg expects on the wire. The `Remediate` stage accepts all
     eleven levels. The LibreOffice `native_pdfa` route option accepts only A1b, A2b, A3b and A4 and raises
-    `ValueError` for the rest. `to_form` warns with a `DeprecationWarning` for A1a and returns an empty
-    dictionary instead of a `pdfa` field.
+    `ValueError` for the rest.
 
     Documentation:
       - https://gotenberg.dev/docs/pdf/remediate
 
     Attributes:
-        A1a: PDF/A-1a (`to_form` warns that it is deprecated and sends nothing).
+        A1a: PDF/A-1a.
         A1b: PDF/A-1b.
         A2a: PDF/A-2a.
         A2b: PDF/A-2b.
@@ -160,28 +159,6 @@ class PdfAFormat(StrEnum):
     A4 = "PDF/A-4"
     A4e = "PDF/A-4e"
     A4f = "PDF/A-4f"
-
-    def to_form(self) -> dict[str, str]:
-        """
-        Converts this PdfAFormat enum value to a dictionary suitable for form data.
-
-        Returns:
-            A dictionary containing a single key-value pair with the key "pdfa" and the corresponding format name
-            as the value.
-            If the format is the deprecated A1a, warns and returns an empty dictionary.
-        """
-
-        # Warn about deprecated format usage (ideally move outside this method)
-        if self is PdfAFormat.A1a:
-            import warnings  # noqa: PLC0415
-
-            warnings.warn(
-                "PDF Format PDF/A-1a is deprecated",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            return {}
-        return {"pdfa": self.value}  # type: ignore[misc]
 
 
 @enum.unique
