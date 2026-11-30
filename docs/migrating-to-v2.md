@@ -219,7 +219,7 @@ New in v2: `paper_size()`, `size()`, `native_tagged_pdf()`, `native_pdfa()`, `na
 
 ## Features Gotenberg 9 dropped
 
-These have no equivalent. Each is dropped outright, with the nearest alternative.
+Each of these is dropped, with the nearest alternative where one exists.
 
 | Dropped                                                                                                | Gotenberg 9 alternative                                                                                                                                         |
 | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -229,7 +229,7 @@ These have no equivalent. Each is dropped outright, with the nearest alternative
 | Arbitrary metadata tags, `pdf_copyright`, `pdf_version`, `marked`, `trapped`, and `keywords` as a list | `SetMetadata` writes only title, author, subject, keywords (one string), creator, producer, creation date and modification date                                 |
 | `downloadFrom[].embedded`                                                                              | None. Download the file yourself and add it with an `Attach` stage                                                                                              |
 | `.epub` for LibreOffice                                                                                | None. Convert the file to another format first                                                                                                                  |
-| Split `unify`                                                                                          | `Select`                                                                                                                                                        |
+| Split `unify`                                                                                          | `Select(pages=...)` keeps the listed pages in one PDF                                                                                                           |
 
 `DownloadFromUrl` also lost `field` and gained `filename`, the name to give the downloaded file. The pinned 9.0.0 image ignores `filename` today even though the Gotenberg documentation lists it, so a server that sends no `Content-Disposition` header still needs a URL path with an extension.
 
