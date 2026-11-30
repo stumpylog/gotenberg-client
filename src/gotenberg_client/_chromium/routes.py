@@ -23,10 +23,10 @@ from gotenberg_client._chromium.mixins import NativePagesMixin
 from gotenberg_client._chromium.mixins import NativeTaggedPdfMixin
 from gotenberg_client._chromium.mixins import NetworkAlmostIdleMixin
 from gotenberg_client._chromium.mixins import NetworkErrorsMixin
+from gotenberg_client._chromium.mixins import NetworkIdleMixin
 from gotenberg_client._chromium.mixins import OmitBackgroundMixin
 from gotenberg_client._chromium.mixins import PageOrientMixin
 from gotenberg_client._chromium.mixins import PageSizeMixin
-from gotenberg_client._chromium.mixins import PerformanceModeMixin
 from gotenberg_client._chromium.mixins import PrintBackgroundMixin
 from gotenberg_client._chromium.mixins import RenderControlMixin
 from gotenberg_client._chromium.mixins import ResourceStatusCodesMixin
@@ -66,7 +66,7 @@ class _BaseChromiumConvertMixin(
     IgnoreResourceDomainsMixin,
     NetworkErrorsMixin,
     ConsoleExceptionMixin,
-    PerformanceModeMixin,
+    NetworkIdleMixin,
     NetworkAlmostIdleMixin,
     ArchivesMixin,
     DownloadFromMixin,
@@ -375,7 +375,7 @@ class _BaseScreenShotSettingsMixin(
     IgnoreResourceDomainsMixin,
     NetworkErrorsMixin,
     ConsoleExceptionMixin,
-    PerformanceModeMixin,
+    NetworkIdleMixin,
     NetworkAlmostIdleMixin,
     OmitBackgroundMixin,
     ArchivesMixin,

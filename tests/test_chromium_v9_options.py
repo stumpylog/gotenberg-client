@@ -275,10 +275,156 @@ class TestChromiumV9OptionsMocked:
             "skip_network_almost_idle",
             "reset_form_fields_on_pdf_start",
             "reset_form_fields_on_pdf_end",
+            # One method per upstream field: the aliases and friendly names are gone
+            "background_graphics",
+            "no_background_graphics",
+            "hide_background",
+            "show_background",
+            "fail_on_console_exception",
+            "fail_on_exceptions",
+            "dont_fail_on_exceptions",
+            "performance_mode",
+            "skip_network_idle",
+            "use_network_idle",
+            "clip_to_dimensions",
+            "no_clip_to_dimensions",
+            "image_optimize",
+            "image_optimize_for_speed",
+            "image_optimize_for_quality",
+            "render_wait",
+            "render_expression",
+            "prefer_set_page_size",
+            "media_type",
+            "headers",
+            "fail_on_status_codes",
+            "fail_on_resource_status_codes",
+            "ignore_resource_status_domains",
+            "output_format",
         ],
     )
     def test_removed_v1_methods_absent(self, route_cls: type, name: str):
         assert not hasattr(route_cls, name)
+
+    @pytest.mark.parametrize(
+        ("call", "field", "value"),
+        [
+            pytest.param(lambda r: r.print_background(print_background=True), "printBackground", "true", id="bg-on"),
+            pytest.param(lambda r: r.print_background(print_background=False), "printBackground", "false", id="bg-off"),
+            pytest.param(lambda r: r.omit_background(omit_background=True), "omitBackground", "true", id="omit-on"),
+            pytest.param(lambda r: r.omit_background(omit_background=False), "omitBackground", "false", id="omit-off"),
+            pytest.param(lambda r: r.prefer_css_page_size(prefer=True), "preferCssPageSize", "true", id="css-on"),
+            pytest.param(lambda r: r.prefer_css_page_size(prefer=False), "preferCssPageSize", "false", id="css-off"),
+            pytest.param(
+                lambda r: r.fail_on_console_exceptions(fail=True),
+                "failOnConsoleExceptions",
+                "true",
+                id="ex-on",
+            ),
+            pytest.param(
+                lambda r: r.fail_on_console_exceptions(fail=False),
+                "failOnConsoleExceptions",
+                "false",
+                id="ex-off",
+            ),
+            pytest.param(lambda r: r.skip_network_idle_event(skip=True), "skipNetworkIdleEvent", "true", id="idle-on"),
+            pytest.param(
+                lambda r: r.skip_network_idle_event(skip=False),
+                "skipNetworkIdleEvent",
+                "false",
+                id="idle-off",
+            ),
+            pytest.param(lambda r: r.wait_delay(2.5), "waitDelay", "2.5s", id="wait-delay"),
+            pytest.param(
+                lambda r: r.wait_for_expression("window.ready"),
+                "waitForExpression",
+                "window.ready",
+                id="expr",
+            ),
+            pytest.param(lambda r: r.emulated_media_type("screen"), "emulatedMediaType", "screen", id="media-type"),
+            pytest.param(
+                lambda r: r.extra_http_headers({"X-Test": "1"}),
+                "extraHttpHeaders",
+                '{"X-Test": "1"}',
+                id="extra-headers",
+            ),
+            pytest.param(
+                lambda r: r.fail_on_http_status_codes([404, 500]),
+                "failOnHttpStatusCodes",
+                "[404,500]",
+                id="http-codes",
+            ),
+            pytest.param(
+                lambda r: r.fail_on_resource_http_status_codes([404]),
+                "failOnResourceHttpStatusCodes",
+                "[404]",
+                id="resource-codes",
+            ),
+            pytest.param(
+                lambda r: r.ignore_resource_http_status_domains(["cdn.example.com"]),
+                "ignoreResourceHttpStatusDomains",
+                '["cdn.example.com"]',
+                id="ignore-domains",
+            ),
+        ],
+    )
+    def test_upstream_named_convert_option(
+        self,
+        mock_sync_client: GotenbergClient,
+        httpx_mock: HTTPXMock,
+        call: Callable[[SyncUrlToPdfRoute], object],
+        field: str,
+        value: str,
+    ):
+        httpx_mock.add_response(method="POST")
+
+        route = mock_sync_client.chromium.url_to_pdf().url("http://example.test")
+        call(route)
+        route.run()
+
+        verify_stream_contains(httpx_mock.get_request(), field, value)
+
+    @pytest.mark.parametrize(
+        ("call", "field", "value"),
+        [
+            pytest.param(lambda r: r.clip(clip=True), "clip", "true", id="clip-on"),
+            pytest.param(lambda r: r.clip(clip=False), "clip", "false", id="clip-off"),
+            pytest.param(lambda r: r.optimize_for_speed(optimize=True), "optimizeForSpeed", "true", id="speed-on"),
+            pytest.param(lambda r: r.optimize_for_speed(optimize=False), "optimizeForSpeed", "false", id="speed-off"),
+            pytest.param(lambda r: r.format("webp"), "format", "webp", id="format"),
+            pytest.param(lambda r: r.omit_background(omit_background=True), "omitBackground", "true", id="omit"),
+            pytest.param(lambda r: r.skip_network_idle_event(skip=False), "skipNetworkIdleEvent", "false", id="idle"),
+            pytest.param(lambda r: r.fail_on_console_exceptions(fail=True), "failOnConsoleExceptions", "true", id="ex"),
+            pytest.param(lambda r: r.wait_delay(1), "waitDelay", "1s", id="wait-delay"),
+            pytest.param(lambda r: r.wait_for_expression("1 === 1"), "waitForExpression", "1 === 1", id="expr"),
+            pytest.param(lambda r: r.emulated_media_type("print"), "emulatedMediaType", "print", id="media-type"),
+        ],
+    )
+    def test_upstream_named_screenshot_option(
+        self,
+        mock_sync_client: GotenbergClient,
+        httpx_mock: HTTPXMock,
+        call: Callable[[SyncScreenshotFromUrlRoute], object],
+        field: str,
+        value: str,
+    ):
+        httpx_mock.add_response(method="POST")
+
+        route = mock_sync_client.chromium.screenshot_url().url("http://example.test")
+        call(route)
+        route.run()
+
+        verify_stream_contains(httpx_mock.get_request(), field, value)
+
+    async def test_upstream_named_options_async(self, mock_async_client: AsyncGotenbergClient, httpx_mock: HTTPXMock):
+        httpx_mock.add_response(method="POST")
+
+        route = mock_async_client.chromium.screenshot_url().url("http://example.test")
+        await route.optimize_for_speed(optimize=True).clip(clip=False).format("jpeg").run()
+
+        request = httpx_mock.get_request()
+        verify_stream_contains(request, "optimizeForSpeed", "true")
+        verify_stream_contains(request, "clip", "false")
+        verify_stream_contains(request, "format", "jpeg")
 
 
 @pytest.mark.chromium

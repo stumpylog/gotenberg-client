@@ -285,7 +285,7 @@ class TestConvertChromiumHtmlMocked:
         test_file = sample_directory / "basic.html"
 
         route = mock_sync_client.chromium.html_to_pdf()
-        _ = route.index(test_file).render_wait(timedelta(seconds=500.0)).run()
+        _ = route.index(test_file).wait_delay(timedelta(seconds=500.0)).run()
 
         verify_stream_contains(httpx_mock.get_request(), "waitDelay", "500.0")
 
