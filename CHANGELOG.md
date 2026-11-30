@@ -33,6 +33,8 @@ Version 2 targets Gotenberg 9 only. Gotenberg 8 users stay on 1.x, 1.2.0 is the 
 - Breaking: the LibreOffice route raises `ValueError` for `.epub` files, `native_pdfa()` accepts only `A1b`, `A2b`, `A3b` and `A4`, and `native_pdfua()` only `UA1`. Use the `Remediate` stage for other levels
 - Breaking: a webhook URL now requires an events URL. Setting one without the other raises `ValueError` before the request is sent, and the PDF read routes answer 400 to webhook headers
 - A route that sends stages always sends `multipart/form-data`, even with no uploaded file
+- `HttpStatusError` and `MaxRetriesExceededError` have a message: the status code and the body Gotenberg answered, such as `Gotenberg answered 400: Invalid form data: ...`, cut after 1000 characters. `MaxRetriesExceededError` also names the number of attempts in its message and its new `attempts` attribute
+- `run_with_retry()` no longer swallows errors. An error raised while building the request, such as a missing input file or a failing `to_stage`, propagates at once without a request or a wait. A transport error of the HTTP backend, such as a refused connection, is retried like a 5xx answer, and the last one propagates unchanged once the attempts run out. A `max_retry_count` below 1 raises `ValueError`
 
 ### Removed
 

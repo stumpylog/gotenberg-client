@@ -1,11 +1,11 @@
 # SPDX-FileCopyrightText: 2025-present Trenton H <rda0128ou@mozmail.com>
 #
 # SPDX-License-Identifier: MPL-2.0
-import asyncio
 import json
 import logging
 from abc import ABC
 from abc import abstractmethod
+from asyncio import sleep as async_sleep
 from collections.abc import Coroutine
 from collections.abc import Iterable
 from contextlib import ExitStack
@@ -18,7 +18,6 @@ from typing import Generic
 from gotenberg_client._common import ClientT
 from gotenberg_client._errors import HttpStatusError
 from gotenberg_client._errors import MaxRetriesExceededError
-from gotenberg_client._errors import UnreachableCodeError
 from gotenberg_client._http_backends._protocols import AsyncClientProtocol
 from gotenberg_client._http_backends._protocols import RequestFiles
 from gotenberg_client._http_backends._protocols import ResponseProtocol
@@ -82,8 +81,7 @@ class BaseRoute(ABC, Generic[ClientT]):
         Raise `ValueError` if only one of the two webhook URL headers is set, which Gotenberg answers with a 400.
 
         The headers can come from the client or from the route. This runs at the top of `_post_data` and of
-        `_post_data_with_retry`, ahead of the retry loop, whose catch-all would swallow an error raised inside it,
-        and so before any request is sent.
+        `_post_data_with_retry`, ahead of the retry loop, and so before any request is sent.
         """
         names = {name.lower() for name in self._client.headers} | {name.lower() for name in self._headers}
         has_url = _WEBHOOK_URL_HEADER.lower() in names
@@ -99,6 +97,33 @@ class BaseRoute(ABC, Generic[ClientT]):
                 f"The {_WEBHOOK_URL_HEADER!r} header is required with {_WEBHOOK_EVENTS_URL_HEADER!r}, "
                 "call `add_webhook_url` on the client"
             )
+            raise ValueError(msg)
+
+    def _retry_decision(self, response: ResponseProtocol, attempt: int, max_retry_count: int) -> None:
+        """
+        Raise for a response that must not be retried, or log the server error that will be.
+
+        Returns normally for a success, and for a server error (5xx) when attempts remain, which the caller
+        retries after its wait.
+
+        Raises:
+            HttpStatusError: For a client error (4xx), straight away.
+            MaxRetriesExceededError: For a server error (5xx) on the last attempt, chained to its `HttpStatusError`.
+        """
+        try:
+            response.raise_for_status()
+        except HttpStatusError as e:
+            # Only a server error (5xx) is worth retrying, a client error (4xx) means the request itself is wrong
+            if not e.response.is_server_error:
+                raise
+            if attempt >= max_retry_count:
+                raise MaxRetriesExceededError(response=e.response, attempts=attempt) from e
+            self._log.warning(f"Attempt {attempt} of {max_retry_count} failed, retrying: {e}", stacklevel=1)
+
+    @staticmethod
+    def _require_attempts(max_retry_count: int) -> None:
+        if max_retry_count < 1:
+            msg = f"max_retry_count must be at least 1, got {max_retry_count}"
             raise ValueError(msg)
 
     @abstractmethod
@@ -130,18 +155,19 @@ class BaseRoute(ABC, Generic[ClientT]):
 
         Gotenberg sometimes returns HTTP 503 errors even with valid inputs. This method
         implements an exponential backoff strategy to retry the request multiple times
-        in case of server errors.
+        in case of server errors (5xx) and of transport errors (the request never got an answer,
+        such as a refused connection or a timeout).
 
-        The default retry pattern waits the following times between attempts:
-            - Attempt 1 - 5s following failure
-            - Attempt 2 - 10s following failure
-            - Attempt 3 - 20s following failure
-            - Attempt 4 - 40s following failure
-            - Attempt 5 - 80s following failure
+        With the defaults, up to 5 attempts are made, waiting 5s, 10s, 20s and then 40s between
+        them. There is no wait after the last attempt.
+
+        Building the request is not retried: an error raised while opening the inputs or while a
+        stage's `to_stage` runs propagates unchanged, before any request is sent.
 
         Args:
-            max_retry_count (int, optional): Maximum number of retry attempts. Defaults to 5.
-            initial_retry_wait (float or int, optional): Initial wait time in seconds. Defaults to 5.0.
+            max_retry_count (int, optional): The number of attempts, at least 1. Defaults to 5.
+            initial_retry_wait (float or int, optional): Wait in seconds after the first failed attempt.
+                Defaults to 5.0.
             retry_scale (float or int, optional): Multiplier for wait time after each attempt. Defaults to 2.0.
 
         Returns:
@@ -149,8 +175,11 @@ class BaseRoute(ABC, Generic[ClientT]):
                 coroutine that will return the response.
 
         Raises:
-            MaxRetriesExceededError: If all retry attempts fail with server errors.
+            MaxRetriesExceededError: If every attempt answered a server error (5xx).
             HttpStatusError: If the request fails with a client error (4xx).
+            ValueError: If `max_retry_count` is below 1.
+            Exception: The last transport error of the HTTP backend, unchanged, when every attempt failed
+                with one.
         """
 
     @abstractmethod
@@ -185,9 +214,12 @@ class BaseRoute(ABC, Generic[ClientT]):
         This method combines post_data_with_retry() with response processing to provide
         a complete operation with retry capability for server errors.
 
+        See `_post_data_with_retry` for which failures are retried and the waits between attempts.
+
         Args:
-            max_retry_count (int, optional): Maximum number of retry attempts. Defaults to 5.
-            initial_retry_wait (float or int, optional): Initial wait time in seconds. Defaults to 5.0.
+            max_retry_count (int, optional): The number of attempts, at least 1. Defaults to 5.
+            initial_retry_wait (float or int, optional): Wait in seconds after the first failed attempt.
+                Defaults to 5.0.
             retry_scale (float or int, optional): Multiplier for wait time after each attempt. Defaults to 2.0.
 
         Returns:
@@ -195,8 +227,11 @@ class BaseRoute(ABC, Generic[ClientT]):
                 the result from Gotenberg, or a coroutine that will return such an object.
 
         Raises:
-            MaxRetriesExceededError: If all retry attempts fail with server errors.
+            MaxRetriesExceededError: If every attempt answered a server error (5xx).
             HttpStatusError: If the request fails with a client error (4xx).
+            ValueError: If `max_retry_count` is below 1.
+            Exception: The last transport error of the HTTP backend, unchanged, when every attempt failed
+                with one.
         """
 
     def _build_request(self, stack: ExitStack) -> tuple[dict[str, str], RequestFiles]:
@@ -465,56 +500,60 @@ class SyncBaseRoute(BaseRoute[SyncClientProtocol]):
         retry_scale: float = 2.0,
     ) -> ResponseProtocol:
         """
-        Send the request to Gotenberg with automatic retries for server errors.
+        Send the request to Gotenberg with automatic retries for server and transport errors.
 
-        Implements an exponential backoff retry strategy for handling server errors.
+        Each attempt builds the request in its own `ExitStack`, so path inputs are re-opened per
+        attempt and closed when it ends, on every path. Only the `post` call itself is guarded for
+        transport errors: an error raised while building the request propagates at once, without a
+        request or a wait. See `BaseRoute._post_data_with_retry` for the full behavior.
 
         Args:
-            max_retry_count (int, optional): Maximum number of retry attempts. Defaults to 5.
-            initial_retry_wait (float or int, optional): Initial wait time in seconds. Defaults to 5.0.
+            max_retry_count (int, optional): The number of attempts, at least 1. Defaults to 5.
+            initial_retry_wait (float or int, optional): Wait in seconds after the first failed attempt.
+                Defaults to 5.0.
             retry_scale (float or int, optional): Multiplier for wait time after each attempt. Defaults to 2.0.
 
         Returns:
             ResponseProtocol: The successful HTTP response from Gotenberg.
 
         Raises:
-            MaxRetriesExceededError: If all retry attempts fail with server errors.
+            MaxRetriesExceededError: If every attempt answered a server error (5xx).
             HttpStatusError: If the request fails with a client error (4xx).
-
-        Note:
-            Only 5xx server errors will trigger retries; 4xx client errors will be raised immediately.
-
+            ValueError: If `max_retry_count` is below 1.
+            Exception: The last transport error of the HTTP backend, unchanged, when every attempt failed
+                with one.
         """
         self._require_webhook_pair()
+        self._require_attempts(max_retry_count)
         retry_time = initial_retry_wait
-        current_retry_count = 0
+        attempt = 0
 
-        while current_retry_count < max_retry_count:
-            current_retry_count = current_retry_count + 1
+        while True:
+            attempt += 1
+            response: ResponseProtocol | None = None
+            with ExitStack() as stack:
+                form_data, files = self._build_request(stack)
+                try:
+                    response = self._client.post(
+                        url=self._route_url,
+                        headers=self._headers,
+                        data=form_data,
+                        files=files,
+                    )
+                except Exception as e:
+                    # A transport error of the backend: each backend raises its own types. The last one propagates
+                    # unchanged once no attempt is left.
+                    if attempt >= max_retry_count:
+                        raise
+                    self._log.warning(f"Attempt {attempt} of {max_retry_count} failed, retrying: {e!r}", stacklevel=1)
 
-            try:
-                return self._post_data()
-            except HttpStatusError as e:
-                self._log.warning(f"HTTP error: {e}", stacklevel=1)
-
-                # This only handles status codes which are 5xx, indicating the server had a problem
-                # Not 4xx, with probably means a problem with the request
-                if not e.response.is_server_error:
-                    raise
-
-                # Don't do the extra waiting, return right away
-                if current_retry_count >= max_retry_count:
-                    raise MaxRetriesExceededError(response=e.response) from e
-
-            except Exception as e:  # pragma: no cover
-                self._log.warning(f"Unexpected error: {e}", stacklevel=1)
-                if current_retry_count > max_retry_count:
-                    raise
+            if response is not None:
+                self._retry_decision(response, attempt, max_retry_count)
+                if not response.is_server_error:
+                    return response
 
             sleep(retry_time)
             retry_time = retry_time * retry_scale
-
-        raise UnreachableCodeError  # pragma: no cover
 
     def run(self) -> GotenbergResponse:
         """
@@ -607,56 +646,60 @@ class AsyncBaseRoute(BaseRoute[AsyncClientProtocol]):
         retry_scale: float = 2.0,
     ) -> ResponseProtocol:
         """
-        Send the request to Gotenberg asynchronously with automatic retries.
+        Send the request to Gotenberg asynchronously with automatic retries for server and transport errors.
 
-        Implements an asynchronous exponential backoff retry strategy for handling
-        server errors.
+        Each attempt builds the request in its own `ExitStack`, so path inputs are re-opened per
+        attempt and closed when it ends, on every path. Only the `post` call itself is guarded for
+        transport errors: an error raised while building the request propagates at once, without a
+        request or a wait. See `BaseRoute._post_data_with_retry` for the full behavior.
 
         Args:
-            max_retry_count (int, optional): Maximum number of retry attempts. Defaults to 5.
-            initial_retry_wait (float or int, optional): Initial wait time in seconds. Defaults to 5.0.
+            max_retry_count (int, optional): The number of attempts, at least 1. Defaults to 5.
+            initial_retry_wait (float or int, optional): Wait in seconds after the first failed attempt.
+                Defaults to 5.0.
             retry_scale (float or int, optional): Multiplier for wait time after each attempt. Defaults to 2.0.
 
         Returns:
             ResponseProtocol: The successful HTTP response from Gotenberg.
 
         Raises:
-            MaxRetriesExceededError: If all retry attempts fail with server errors.
+            MaxRetriesExceededError: If every attempt answered a server error (5xx).
             HttpStatusError: If the request fails with a client error (4xx).
-
-        Note:
-            Only 5xx server errors will trigger retries; 4xx client errors will be raised immediately.
+            ValueError: If `max_retry_count` is below 1.
+            Exception: The last transport error of the HTTP backend, unchanged, when every attempt failed
+                with one.
         """
         self._require_webhook_pair()
+        self._require_attempts(max_retry_count)
         retry_time = initial_retry_wait
-        current_retry_count = 0
+        attempt = 0
 
-        while current_retry_count < max_retry_count:
-            current_retry_count = current_retry_count + 1
+        while True:
+            attempt += 1
+            response: ResponseProtocol | None = None
+            with ExitStack() as stack:
+                form_data, files = self._build_request(stack)
+                try:
+                    response = await self._client.post(
+                        url=self._route_url,
+                        headers=self._headers,
+                        data=form_data,
+                        files=files,
+                    )
+                except Exception as e:
+                    # A transport error of the backend: each backend raises its own types. The last one propagates
+                    # unchanged once no attempt is left.
+                    if attempt >= max_retry_count:
+                        raise
+                    self._log.warning(f"Attempt {attempt} of {max_retry_count} failed, retrying: {e!r}", stacklevel=1)
 
-            try:
-                return await self._post_data()
-            except HttpStatusError as e:
-                self._log.warning(f"HTTP error: {e}", stacklevel=1)
+            if response is not None:
+                self._retry_decision(response, attempt, max_retry_count)
+                if not response.is_server_error:
+                    return response
 
-                # This only handles status codes which are 5xx, indicating the server had a problem
-                # Not 4xx, with probably means a problem with the request
-                if not e.response.is_server_error:
-                    raise
-
-                # Don't do the extra waiting, return right away
-                if current_retry_count >= max_retry_count:
-                    raise MaxRetriesExceededError(response=e.response) from e
-
-            except Exception as e:  # pragma: no cover
-                self._log.warning(f"Unexpected error: {e}", stacklevel=1)
-                if current_retry_count > max_retry_count:
-                    raise
-
-            await asyncio.sleep(retry_time)
+            await async_sleep(retry_time)
             retry_time = retry_time * retry_scale
-
-        raise UnreachableCodeError  # pragma: no cover
 
     async def run(self) -> GotenbergResponse:
         """
