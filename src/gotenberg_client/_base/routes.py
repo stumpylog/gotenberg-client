@@ -30,6 +30,19 @@ from gotenberg_client.stages._protocol import Stage
 
 _WEBHOOK_URL_HEADER = "Gotenberg-Webhook-Url"
 _WEBHOOK_EVENTS_URL_HEADER = "Gotenberg-Webhook-Events-Url"
+_PATH_SEPARATORS = ("/", "\\")
+
+
+def _require_plain_file_name(name: str) -> None:
+    """
+    Raise `ValueError` for an upload name that the server would not keep as given.
+
+    Gotenberg keeps only the base name of an uploaded file, so `a/x.pdf` and `b/x.pdf` would both arrive as `x.pdf`
+    and one would silently replace the other. A name with `/` or `\\`, and the names `.` and `..`, are rejected.
+    """
+    if any(separator in name for separator in _PATH_SEPARATORS) or name in {".", ".."}:
+        msg = f"{name!r} is not a plain file name, upload names must not contain '/' or '\\' or be '.' or '..'"
+        raise ValueError(msg)
 
 
 class BaseRoute(ABC, Generic[ClientT]):
@@ -384,6 +397,8 @@ class _RouteStageFiles:
         self.resources: RequestFiles = []
 
     def add(self, source: Path | bytes | BinaryIO, *, name: str | None = None) -> str:
+        if name is not None:
+            _require_plain_file_name(name)
         self._counter += 1
         if isinstance(source, Path):
             upload_name = f"stage-{self._counter}-{name or source.name}"

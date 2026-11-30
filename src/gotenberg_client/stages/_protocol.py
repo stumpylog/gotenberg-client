@@ -27,10 +27,14 @@ class StageFiles(Protocol):
             source (Path | bytes | BinaryIO): The file to upload. A path is opened for
                 each request attempt and closed when the attempt ends.
             name (str | None, optional): The base name to use. Defaults to the path's
-                basename, or `file` for bytes and streams.
+                basename, or `file` for bytes and streams. It must not contain `/` or `\\`,
+                since Gotenberg keeps only the base name of an upload.
 
         Returns:
             str: The unique upload name, for example `stage-1-annex.pdf`.
+
+        Raises:
+            ValueError: If `name` contains `/` or `\\`.
         """
         ...  # pragma: no cover
 
