@@ -19,6 +19,8 @@ nav:
   - "contributing.md"
   - "roadmap.md"
   - "changelog.md"
+hooks:
+  - docs_hooks.py
 markdown_extensions:
   - admonition
   - pymdownx.highlight:
