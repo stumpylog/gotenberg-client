@@ -6,8 +6,8 @@ import logging
 import re
 from typing import Final
 from typing import Literal
+from typing import Self
 
-from gotenberg_client._typing_compat import Self
 from gotenberg_client._utils import bool_to_form
 from gotenberg_client.options import InitialView
 from gotenberg_client.options import MagnificationOption

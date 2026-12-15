@@ -13,9 +13,9 @@ from http import HTTPStatus
 from pathlib import Path
 from typing import Final
 from typing import Literal
+from typing import Self
 
 from gotenberg_client._errors import NegativeWaitDurationError
-from gotenberg_client._typing_compat import Self
 from gotenberg_client._utils import bool_to_form
 from gotenberg_client.options import CookieJar
 from gotenberg_client.options import PageMarginsType

@@ -23,6 +23,7 @@ Version 2 targets Gotenberg 9 only. Gotenberg 8 users stay on 1.x, 1.2.0 is the 
 - `PdfUaFormat`, `StampFont`, `RenderFormat` and `FacturXLevel` enums in `gotenberg_client.options`
 - `DownloadFromUrl.filename`. The pinned Gotenberg 9.0.0 image ignores it
 - `SyncGotenbergClient.set_webhook_events_url()` and the async equivalent, for the Gotenberg 9 events URL
+- Python 3.15 support
 
 ### Changed
 
@@ -39,6 +40,8 @@ Version 2 targets Gotenberg 9 only. Gotenberg 8 users stay on 1.x, 1.2.0 is the 
 - `run_with_retry()` no longer swallows errors. An error raised while building the request, such as a missing input file or a failing `to_stage`, propagates at once without a request or a wait. A transport error of the HTTP backend, such as a refused connection, is retried like a 5xx answer, and the last one propagates unchanged once the attempts run out. A `max_retry_count` below 1 raises `ValueError`
 
 ### Removed
+
+- Breaking: Python 3.10 support, which reached end of life. Python 3.11 is the minimum and `typing-extensions` is no longer a dependency
 
 - Breaking: the PDF operation routes and the client properties for them (`merge`, `pdf_convert`, `metadata`, `split`, `flatten`, `optimize`, `watermark`, `stamp`, `rotate`, `encrypt`, `embed` and `bookmarks`), and the matching route options on the Chromium and LibreOffice routes, which are stages now. See the migration guide for each replacement
 - Breaking: `SingleFileResponse` and `ZipFileResponse`, replaced by `GotenbergResponse`

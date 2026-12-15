@@ -14,6 +14,7 @@ from time import sleep
 from typing import Any
 from typing import BinaryIO
 from typing import Generic
+from typing import Self
 
 from gotenberg_client._common import ClientT
 from gotenberg_client._errors import HttpStatusError
@@ -22,7 +23,6 @@ from gotenberg_client._http_backends._protocols import AsyncClientProtocol
 from gotenberg_client._http_backends._protocols import RequestFiles
 from gotenberg_client._http_backends._protocols import ResponseProtocol
 from gotenberg_client._http_backends._protocols import SyncClientProtocol
-from gotenberg_client._typing_compat import Self
 from gotenberg_client._utils import ForceMultipartList
 from gotenberg_client._utils import guess_mime_type
 from gotenberg_client.responses import GotenbergResponse

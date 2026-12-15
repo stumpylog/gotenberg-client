@@ -27,7 +27,7 @@ The project uses [`hatch`](https://hatch.pypa.io/) for environment management, t
 - Update hook versions: `hatch run prek:update`
 - Build docs: `hatch run docs:build` / serve: `hatch run docs:serve`
 
-CI runs `hatch fmt --check`, `hatch run typing:run`, the prek hooks, and the test matrix across Python 3.10-3.14 (plus PyPy) before a merge is allowed.
+CI runs `hatch fmt --check`, `hatch run typing:run`, the prek hooks, and the test matrix across Python 3.11-3.15 before a merge is allowed.
 
 ### Testing structure
 
@@ -105,7 +105,7 @@ The docs site is MkDocs Material (`mkdocs.yml`, sources in `docs/`, API referenc
 - Every source file starts with the SPDX MPL-2.0 header block.
 - Ruff is configured with a large rule set (line length 120, single-line isort imports, relative imports banned). Run `hatch fmt` rather than hand-formatting.
 - mypy runs in strict mode (`disallow_any_expr`, `disallow_untyped_defs`, etc.) over `src/` only; tests are excluded. New code must be fully typed.
-- `Self` is imported from `_typing_compat` (not `typing`) for 3.10 compatibility.
+- Python 3.11 is the minimum, so `Self` comes from `typing` and `StrEnum` from `enum` directly.
 - The version is single-sourced from `src/gotenberg_client/__about__.py`.
 - Maintain `CHANGELOG.md` in keep-a-changelog format; CI validates it.
 - Branch from and PR against `develop`, not `main`.

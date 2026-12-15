@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: MPL-2.0
 from dataclasses import dataclass
 from dataclasses import field
+from datetime import UTC
 from datetime import datetime
-from datetime import timezone
 
 from gotenberg_client.stages._protocol import JsonValue
 from gotenberg_client.stages._protocol import StageFiles
@@ -17,7 +17,7 @@ def _pdf_date(value: datetime) -> str:
     A timezone-aware value is converted to UTC first. A naive value is taken to already be UTC.
     """
     if value.tzinfo is not None:
-        value = value.astimezone(timezone.utc)
+        value = value.astimezone(UTC)
     return value.strftime("D:%Y%m%d%H%M%SZ")
 
 

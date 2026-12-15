@@ -3,11 +3,11 @@
 # SPDX-License-Identifier: MPL-2.0
 import dataclasses
 import enum
+from enum import StrEnum
 from typing import Final
 from typing import Literal
 from typing import TypedDict
 
-from gotenberg_client._typing_compat import StrEnum
 from gotenberg_client._utils import bool_to_form
 from gotenberg_client._utils import optional_to_form
 
@@ -118,8 +118,7 @@ class Measurement:
         if self.unit == MeasurementUnitType.Undefined:
             return optional_to_form(self.value, name)
         else:
-            # Fail to see how mypy thinks this is "Any"
-            return optional_to_form(f"{self.value}{self.unit.value}", name)  # type: ignore[misc]
+            return optional_to_form(f"{self.value}{self.unit.value}", name)
 
 
 @enum.unique
