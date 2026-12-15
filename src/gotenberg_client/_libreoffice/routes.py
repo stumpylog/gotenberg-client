@@ -4,6 +4,7 @@
 from pathlib import Path
 from typing import BinaryIO
 from typing import Final
+from typing import Self
 
 from gotenberg_client._base import AsyncBaseRoute
 from gotenberg_client._base import SyncBaseRoute
@@ -17,7 +18,6 @@ from gotenberg_client._libreoffice.mixins import LibreOfficeNativePdfMixin
 from gotenberg_client._libreoffice.mixins import LibreOfficeNativeWatermarkMixin
 from gotenberg_client._libreoffice.mixins import LibreOfficePagePropertiesMixin
 from gotenberg_client._libreoffice.mixins import LibreOfficeViewerPreferencesMixin
-from gotenberg_client._typing_compat import Self
 
 
 class _BaseOfficeDocumentToPdfRoute(

@@ -4,8 +4,8 @@
 
 import json
 from pathlib import Path
+from typing import Self
 
-from gotenberg_client._typing_compat import Self
 from gotenberg_client.options import DownloadFromUrl
 
 

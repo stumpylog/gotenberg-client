@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import BinaryIO
 from typing import Final
 from typing import Generic
+from typing import Self
 from typing import TypeVar
 from typing import cast
 
@@ -24,7 +25,6 @@ from gotenberg_client._common import DownloadFromMixin
 from gotenberg_client._errors import InvalidResponseError
 from gotenberg_client._http_backends._protocols import AsyncClientProtocol
 from gotenberg_client._http_backends._protocols import SyncClientProtocol
-from gotenberg_client._typing_compat import Self
 from gotenberg_client.responses import GotenbergResponse
 from gotenberg_client.responses import PdfFormField
 from gotenberg_client.responses import PdfValidation

@@ -11,7 +11,7 @@ description = "A Python client for interfacing with the Gotenberg API"
 readme = "README.md"
 keywords = [ "api", "api-client", "document-conversion", "gotenberg", "html", "html-to-pdf", "pdf", "pdf-generation" ]
 license = "MPL-2.0"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 classifiers = [
   "Development Status :: 4 - Beta",
   "Environment :: Web Environment",
@@ -20,11 +20,11 @@ classifiers = [
   "Operating System :: OS Independent",
   "Programming Language :: Python",
   "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
   "Programming Language :: Python :: Implementation :: CPython",
   "Programming Language :: Python :: Implementation :: PyPy",
   "Topic :: Software Development :: Libraries",
@@ -35,9 +35,7 @@ dynamic = [ "version" ]
 #
 # Dependencies
 #
-dependencies = [
-  "typing-extensions; python_version<'3.11'",
-]
+dependencies = []
 [[project.authors]]
 name = "Trenton H"
 email = "rda0128ou@mozmail.com"
@@ -93,8 +91,7 @@ dependencies = [
   "coverage[toml] ~= 7.18",
   "pytest ~= 9.2",
   "pytest-mock ~= 3.17",
-  "pytest-randomly ~= 4.1; python_version < '3.11'",
-  "pytest-randomly ~= 5.1; python_version >= '3.11'",
+  "pytest-randomly ~= 5.1",
   "pytest-rerunfailures ~= 16.7",
   "pytest-xdist[psutil] ~= 3.9",
 ]
@@ -118,7 +115,7 @@ extra-args = [ "--maxprocesses=8", "--pythonwarnings=all" ]
 parallel = true
 randomize = true
 [[tool.hatch.envs.hatch-test.matrix]]
-python = [ "3.10", "3.11", "3.12", "3.13", "3.14", "pypy3.10", "pypy3.11" ]
+python = [ "3.11", "3.12", "3.13", "3.14", "3.15", "pypy3.11" ]
 [tool.hatch.envs.hatch-test.scripts]
 cov-combine = [ "coverage combine" ]
 cov-report = [
@@ -251,7 +248,7 @@ isort.force-single-line = true
 isort.known-first-party = [ "gotenberg_client" ]
 
 [tool.pyproject-fmt]
-max_supported_python = "3.14"
+max_supported_python = "3.15"
 table_format = "long"
 
 [tool.mypy]
@@ -259,7 +256,7 @@ packages = [ "gotenberg_client" ]
 exclude = [
   "tests",
 ]
-python_version = "3.10"
+python_version = "3.11"
 disallow_any_expr = true
 disallow_untyped_defs = true
 disallow_incomplete_defs = true

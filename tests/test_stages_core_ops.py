@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026-present Trenton H <rda0128ou@mozmail.com>
 #
 # SPDX-License-Identifier: MPL-2.0
+from datetime import UTC
 from datetime import datetime
 from datetime import timedelta
 from datetime import timezone
@@ -125,7 +126,7 @@ def test_none_fields_omitted() -> None:
     ("value", "expected"),
     [
         pytest.param(datetime(2026, 1, 2, 3, 4, 5), "D:20260102030405Z", id="naive-taken-as-utc"),  # noqa: DTZ001
-        pytest.param(datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc), "D:20260102030405Z", id="utc"),
+        pytest.param(datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC), "D:20260102030405Z", id="utc"),
         pytest.param(
             datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone(timedelta(hours=5, minutes=30))),
             "D:20260101213405Z",

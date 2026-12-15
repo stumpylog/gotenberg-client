@@ -4,6 +4,7 @@
 from contextlib import ExitStack
 from pathlib import Path
 from typing import Final
+from typing import Self
 
 from gotenberg_client._base import AsyncBaseRoute
 from gotenberg_client._base import SyncBaseRoute
@@ -38,7 +39,6 @@ from gotenberg_client._common import ArchivesMixin
 from gotenberg_client._common import DownloadFromMixin
 from gotenberg_client._http_backends._protocols import AsyncClientProtocol
 from gotenberg_client._http_backends._protocols import SyncClientProtocol
-from gotenberg_client._typing_compat import Self
 from gotenberg_client._utils import ForceMultipartList
 
 

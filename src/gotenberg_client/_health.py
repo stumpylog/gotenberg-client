@@ -7,13 +7,13 @@ import enum
 import re
 from contextlib import AbstractAsyncContextManager
 from contextlib import AbstractContextManager
+from enum import StrEnum
 from types import TracebackType
 from typing import Final
 from typing import TypedDict
 
 from gotenberg_client._base import AsyncBaseApi
 from gotenberg_client._base import SyncBaseApi
-from gotenberg_client._typing_compat import StrEnum
 
 _TIME_RE = re.compile(
     r"(?P<year>\d{4})-"
@@ -143,7 +143,7 @@ class HealthStatus:
         tzinfo = None
         if timezone_str is not None:
             if timezone_str.lower() == "z":  # type: ignore[misc]
-                tzinfo = dt.timezone.utc
+                tzinfo = dt.UTC
             else:  # pragma: no cover
                 multi = -1 if timezone_str[0:1] == "-" else 1  # type: ignore[misc]
                 hours = int(timezone_str[1:3])  # type: ignore[misc]
