@@ -74,9 +74,9 @@ class _BaseChromiumConvertMixin(
     """
     Common form fields for Chromium-based PDF conversion routes.
 
-      - https://gotenberg.dev/docs/routes#url-into-pdf-route
-      - https://gotenberg.dev/docs/routes#html-file-into-pdf-route
-      - https://gotenberg.dev/docs/routes#markdown-files-into-pdf-route
+      - https://gotenberg.dev/docs/chromium/convert-url
+      - https://gotenberg.dev/docs/chromium/convert-html
+      - https://gotenberg.dev/docs/chromium/convert-markdown
 
     Provides shared functionality for URL, HTML and Markdown PDF conversion routes:
       - Page layout control (size, margins, orientation)
@@ -241,7 +241,7 @@ class _BaseUrlToPdfChromiumConvertRoute(_BaseUrlFormMixin, _BaseChromiumConvertM
 
     Provides the functionality to convert a web page at a specified URL to PDF.
 
-    See https://gotenberg.dev/docs/routes#url-into-pdf-route
+    See https://gotenberg.dev/docs/chromium/convert-url
     """
 
     ENDPOINT_URL: Final[str] = "/forms/chromium/convert/url"
@@ -253,7 +253,7 @@ class SyncUrlToPdfRoute(_BaseUrlToPdfChromiumConvertRoute, StagesMixin[SyncClien
 
     Implements the synchronous API for converting web pages at specified URLs to PDF documents.
 
-    See https://gotenberg.dev/docs/routes#url-into-pdf-route
+    See https://gotenberg.dev/docs/chromium/convert-url
     """
 
 
@@ -263,7 +263,7 @@ class AsyncUrlToPdfRoute(_BaseUrlToPdfChromiumConvertRoute, StagesMixin[AsyncCli
 
     Implements the asynchronous API for converting web pages at specified URLs to PDF documents.
 
-    See https://gotenberg.dev/docs/routes#url-into-pdf-route
+    See https://gotenberg.dev/docs/chromium/convert-url
     """
 
 
@@ -273,7 +273,7 @@ class _BaseHtmlToPdfRoute(_BaseIndexFilesMixin, _BaseChromiumConvertMixin):
 
     Provides the functionality to convert HTML files with associated resources to PDF.
 
-    See https://gotenberg.dev/docs/routes#html-file-into-pdf-route
+    See https://gotenberg.dev/docs/chromium/convert-html
     """
 
     ENDPOINT_URL: Final[str] = "/forms/chromium/convert/html"
@@ -285,7 +285,7 @@ class SyncHtmlToPdfRoute(_BaseHtmlToPdfRoute, StagesMixin[SyncClientProtocol], S
 
     Implements the synchronous API for converting HTML files with associated resources to PDF documents.
 
-    See https://gotenberg.dev/docs/routes#html-file-into-pdf-route
+    See https://gotenberg.dev/docs/chromium/convert-html
     """
 
 
@@ -295,7 +295,7 @@ class AsyncHtmlToPdfRoute(_BaseHtmlToPdfRoute, StagesMixin[AsyncClientProtocol],
 
     Implements the asynchronous API for converting HTML files with associated resources to PDF documents.
 
-    See https://gotenberg.dev/docs/routes#html-file-into-pdf-route
+    See https://gotenberg.dev/docs/chromium/convert-html
     """
 
 
@@ -305,7 +305,7 @@ class _BaseMarkdownToPdfRoute(_BaseIndexFilesMixin, _BaseChromiumConvertMixin):
 
     Provides methods to add Markdown files and supporting resources for PDF conversion.
 
-    See https://gotenberg.dev/docs/routes#markdown-files-into-pdf-route
+    See https://gotenberg.dev/docs/chromium/convert-markdown
     """
 
     ENDPOINT_URL: Final[str] = "/forms/chromium/convert/markdown"
@@ -349,7 +349,7 @@ class SyncMarkdownToPdfRoute(_BaseMarkdownToPdfRoute, StagesMixin[SyncClientProt
 
     Implements the synchronous API for converting Markdown files with associated resources to PDF documents.
 
-    See https://gotenberg.dev/docs/routes#markdown-files-into-pdf-route
+    See https://gotenberg.dev/docs/chromium/convert-markdown
     """
 
 
@@ -359,7 +359,7 @@ class AsyncMarkdownToPdfRoute(_BaseMarkdownToPdfRoute, StagesMixin[AsyncClientPr
 
     Implements the asynchronous API for converting Markdown files with associated resources to PDF documents.
 
-    See https://gotenberg.dev/docs/routes#markdown-files-into-pdf-route
+    See https://gotenberg.dev/docs/chromium/convert-markdown
     """
 
 
@@ -391,7 +391,7 @@ class _BaseScreenShotSettingsMixin(
     - Error handling
     - Screenshot options (format, quality, selector, scale)
 
-    See https://gotenberg.dev/docs/routes#screenshots-route
+    See https://gotenberg.dev/docs/chromium/screenshot-url#pick-the-format
     """
 
 
@@ -401,7 +401,7 @@ class _BaseScreenshotFromUrlRoute(_BaseScreenShotSettingsMixin, _BaseUrlFormMixi
 
     Provides the functionality to capture screenshots of web pages at specified URLs.
 
-    See https://gotenberg.dev/docs/routes#screenshots-route
+    See https://gotenberg.dev/docs/chromium/screenshot-url
     """
 
     ENDPOINT_URL: Final[str] = "/forms/chromium/screenshot/url"
@@ -413,7 +413,7 @@ class SyncScreenshotFromUrlRoute(_BaseScreenshotFromUrlRoute, SyncBaseRoute):
 
     Implements the synchronous API for capturing screenshots of web pages at specified URLs.
 
-    See https://gotenberg.dev/docs/routes#screenshots-route
+    See https://gotenberg.dev/docs/chromium/screenshot-url
     """
 
 
@@ -423,7 +423,7 @@ class AsyncScreenshotFromUrlRoute(_BaseScreenshotFromUrlRoute, AsyncBaseRoute):
 
     Implements the asynchronous API for capturing screenshots of web pages at specified URLs.
 
-    See https://gotenberg.dev/docs/routes#screenshots-route
+    See https://gotenberg.dev/docs/chromium/screenshot-url
     """
 
 
@@ -433,7 +433,7 @@ class _BaseScreenshotFromHtmlRoute(_BaseIndexFilesMixin, _BaseScreenShotSettings
 
     Provides the functionality to capture screenshots of HTML files with associated resources.
 
-    See https://gotenberg.dev/docs/routes#screenshots-route
+    See https://gotenberg.dev/docs/chromium/screenshot-html
     """
 
     ENDPOINT_URL: Final[str] = "/forms/chromium/screenshot/html"
@@ -445,7 +445,7 @@ class SyncScreenshotFromHtmlRoute(_BaseScreenshotFromHtmlRoute, SyncBaseRoute):
 
     Implements the synchronous API for capturing screenshots of HTML files with associated resources.
 
-    See https://gotenberg.dev/docs/routes#screenshots-route
+    See https://gotenberg.dev/docs/chromium/screenshot-html
     """
 
 
@@ -455,7 +455,7 @@ class AsyncScreenshotFromHtmlRoute(_BaseScreenshotFromHtmlRoute, AsyncBaseRoute)
 
     Implements the asynchronous API for capturing screenshots of HTML files with associated resources.
 
-    See https://gotenberg.dev/docs/routes#screenshots-route
+    See https://gotenberg.dev/docs/chromium/screenshot-html
     """
 
 
@@ -465,7 +465,7 @@ class _BaseScreenshotFromMarkdownRoute(_BaseIndexFilesMixin, _BaseScreenShotSett
 
     Provides the functionality to capture screenshots of rendered Markdown content.
 
-    See https://gotenberg.dev/docs/routes#screenshots-route
+    See https://gotenberg.dev/docs/chromium/screenshot-markdown
     """
 
     ENDPOINT_URL: Final[str] = "/forms/chromium/screenshot/markdown"
@@ -477,7 +477,7 @@ class SyncScreenshotFromMarkdownRoute(_BaseScreenshotFromMarkdownRoute, SyncBase
 
     Implements the synchronous API for capturing screenshots of rendered Markdown content.
 
-    See https://gotenberg.dev/docs/routes#screenshots-route
+    See https://gotenberg.dev/docs/chromium/screenshot-markdown
     """
 
 
@@ -487,5 +487,5 @@ class AsyncScreenshotFromMarkdownRoute(_BaseScreenshotFromMarkdownRoute, AsyncBa
 
     Implements the asynchronous API for capturing screenshots of rendered Markdown content.
 
-    See https://gotenberg.dev/docs/routes#screenshots-route
+    See https://gotenberg.dev/docs/chromium/screenshot-markdown
     """

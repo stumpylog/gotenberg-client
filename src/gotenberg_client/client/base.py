@@ -153,7 +153,9 @@ class BaseGotenbergClient(ABC, Generic[ClientT, SyncOrAsyncApiT]):
 
     def set_webhook_http_method(self, method: Literal["POST", "PATCH", "PUT"]) -> None:
         """
-        Set the HTTP method Gotenberg will use to call the [webhook](https://gotenberg.dev/docs/webhook) url.
+        Set the HTTP method Gotenberg will use to call the webhook url.
+
+        See [webhooks](https://gotenberg.dev/docs/webhook-download#the-upload).
 
         Args:
             method: The HTTP method to use.
@@ -162,7 +164,9 @@ class BaseGotenbergClient(ABC, Generic[ClientT, SyncOrAsyncApiT]):
 
     def set_webhook_extra_headers(self, extra_headers: dict[str, str]) -> None:
         """
-        Add custom headers to the [webhook](https://gotenberg.dev/docs/webhook) request, such as authentication, etc
+        Add custom headers to the webhook request, such as authentication, etc.
+
+        See [webhooks](https://gotenberg.dev/docs/webhook-download#authenticate-the-calls).
 
         Args:
             extra_headers (Dict[str, str]): A dictionary of additional headers to include in webhook calls.
@@ -178,11 +182,11 @@ class SyncGotenbergClient(AbstractContextManager, BaseGotenbergClient[SyncClient
 
     This client provides methods to interact with various Gotenberg APIs, including:
 
-      - [Chromium](https://gotenberg.dev/docs/routes#convert-with-chromium)
-      - [Libreoffice](https://gotenberg.dev/docs/routes#convert-with-libreoffice)
-      - [PDF](https://gotenberg.dev/docs/pdf), for PDFs you already have
-      - [Health](https://gotenberg.dev/docs/routes#health-check-route)
-      - [Version](https://gotenberg.dev/docs/routes#version-route)
+      - [Chromium](https://gotenberg.dev/docs/getting-started/routes#chromium)
+      - [Libreoffice](https://gotenberg.dev/docs/getting-started/routes#libreoffice)
+      - [PDF](https://gotenberg.dev/docs/getting-started/routes#pdf-routes), for PDFs you already have
+      - [Health](https://gotenberg.dev/docs/system/health)
+      - [Version](https://gotenberg.dev/docs/system/version)
     """
 
     @staticmethod
@@ -218,7 +222,7 @@ class SyncGotenbergClient(AbstractContextManager, BaseGotenbergClient[SyncClient
     def chromium(self) -> SyncChromiumApi:
         """
         Returns a new instance for interacting with
-        [Chromium](https://gotenberg.dev/docs/routes#convert-with-chromium) routes
+        [Chromium](https://gotenberg.dev/docs/getting-started/routes#chromium) routes
         for the conversion of URLs, HTML, Markdown into PDFs and the generation of screenshots from those types
         """
         return SyncChromiumApi(self._client, self._log)
@@ -227,7 +231,7 @@ class SyncGotenbergClient(AbstractContextManager, BaseGotenbergClient[SyncClient
     def libre_office(self) -> SyncLibreOfficeApi:
         """
         Returns a new instance for interacting with
-        [Libreoffice](https://gotenberg.dev/docs/routes#convert-with-libreoffice) routes
+        [Libreoffice](https://gotenberg.dev/docs/getting-started/routes#libreoffice) routes
         for the conversion of a variety of office documents into PDFs
         """
         return SyncLibreOfficeApi(self._client, self._log)
@@ -236,14 +240,15 @@ class SyncGotenbergClient(AbstractContextManager, BaseGotenbergClient[SyncClient
     def pdf(self) -> SyncPdfApi:
         """
         Returns a new instance for interacting with the
-        [PDF](https://gotenberg.dev/docs/pdf) routes that work on PDFs you already have, such as pipe
+        [PDF](https://gotenberg.dev/docs/getting-started/routes#pdf-routes) routes that work on PDFs you
+        already have, such as pipe
         """
         return SyncPdfApi(self._client, self._log)
 
     @property
     def health(self) -> SyncHealthCheckApi:
         """
-        Returns a new instance for reading the [Health](https://gotenberg.dev/docs/routes#health-check-route) route
+        Returns a new instance for reading the [Health](https://gotenberg.dev/docs/system/health) route
         """
         return SyncHealthCheckApi(self._client, self._log)
 
@@ -251,7 +256,7 @@ class SyncGotenbergClient(AbstractContextManager, BaseGotenbergClient[SyncClient
     def version(self) -> SyncVersionApi:
         """
         Returns a new instance for reading the
-        [Version](https://gotenberg.dev/docs/routes#version-route) route
+        [Version](https://gotenberg.dev/docs/system/version) route
         """
         return SyncVersionApi(self._client, self._log)
 
@@ -262,11 +267,11 @@ class AsyncGotenbergClient(AbstractAsyncContextManager, BaseGotenbergClient[Asyn
 
     This client provides methods to interact with various Gotenberg APIs, including:
 
-      - [Chromium](https://gotenberg.dev/docs/routes#convert-with-chromium)
-      - [Libreoffice](https://gotenberg.dev/docs/routes#convert-with-libreoffice)
-      - [PDF](https://gotenberg.dev/docs/pdf), for PDFs you already have
-      - [Health](https://gotenberg.dev/docs/routes#health-check-route)
-      - [Version](https://gotenberg.dev/docs/routes#version-route)
+      - [Chromium](https://gotenberg.dev/docs/getting-started/routes#chromium)
+      - [Libreoffice](https://gotenberg.dev/docs/getting-started/routes#libreoffice)
+      - [PDF](https://gotenberg.dev/docs/getting-started/routes#pdf-routes), for PDFs you already have
+      - [Health](https://gotenberg.dev/docs/system/health)
+      - [Version](https://gotenberg.dev/docs/system/version)
     """
 
     @staticmethod
@@ -302,7 +307,7 @@ class AsyncGotenbergClient(AbstractAsyncContextManager, BaseGotenbergClient[Asyn
     def chromium(self) -> AsyncChromiumApi:
         """
         Returns a new instance for interacting with
-        [Chromium](https://gotenberg.dev/docs/routes#convert-with-chromium) routes
+        [Chromium](https://gotenberg.dev/docs/getting-started/routes#chromium) routes
         for the conversion of URLs, HTML, Markdown into PDFs and the generation of screenshots from those types
         """
         return AsyncChromiumApi(self._client, self._log)
@@ -311,7 +316,7 @@ class AsyncGotenbergClient(AbstractAsyncContextManager, BaseGotenbergClient[Asyn
     def libre_office(self) -> AsyncLibreOfficeApi:
         """
         Returns a new instance for interacting with
-        [Libreoffice](https://gotenberg.dev/docs/routes#convert-with-libreoffice) routes
+        [Libreoffice](https://gotenberg.dev/docs/getting-started/routes#libreoffice) routes
         for the conversion of a variety of office documents into PDFs
         """
         return AsyncLibreOfficeApi(self._client, self._log)
@@ -320,14 +325,15 @@ class AsyncGotenbergClient(AbstractAsyncContextManager, BaseGotenbergClient[Asyn
     def pdf(self) -> AsyncPdfApi:
         """
         Returns a new instance for interacting with the
-        [PDF](https://gotenberg.dev/docs/pdf) routes that work on PDFs you already have, such as pipe
+        [PDF](https://gotenberg.dev/docs/getting-started/routes#pdf-routes) routes that work on PDFs you
+        already have, such as pipe
         """
         return AsyncPdfApi(self._client, self._log)
 
     @property
     def health(self) -> AsyncHealthCheckApi:
         """
-        Returns a new instance for reading the [Health](https://gotenberg.dev/docs/routes#health-check-route) route
+        Returns a new instance for reading the [Health](https://gotenberg.dev/docs/system/health) route
         """
         return AsyncHealthCheckApi(self._client, self._log)
 
@@ -335,7 +341,7 @@ class AsyncGotenbergClient(AbstractAsyncContextManager, BaseGotenbergClient[Asyn
     def version(self) -> AsyncVersionApi:
         """
         Returns a new instance for reading the
-        [Version](https://gotenberg.dev/docs/routes#version-route) route
+        [Version](https://gotenberg.dev/docs/system/version) route
         """
         return AsyncVersionApi(self._client, self._log)
 

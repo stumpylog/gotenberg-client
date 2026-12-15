@@ -27,7 +27,7 @@ class LibreOfficePagePropertiesMixin:
 
     Controls page orientation, ranges, bookmarks, notes, and various export options.
 
-    See https://gotenberg.dev/docs/routes#page-properties-libreoffice
+    See https://gotenberg.dev/docs/libreoffice/convert
     """
 
     def password(self, password: str) -> Self:
@@ -509,7 +509,7 @@ class LibreOfficeCompressOptionsMixin:
 class LibreOfficeViewerPreferencesMixin:
     """
     PDF viewer preferences set by LibreOffice during conversion.
-    See https://gotenberg.dev/docs/convert-with-libreoffice/convert-to-pdf
+    See https://gotenberg.dev/docs/libreoffice/convert
     """
 
     def initial_view(self, view: InitialView) -> Self:

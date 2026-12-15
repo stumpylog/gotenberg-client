@@ -172,7 +172,7 @@ class _BaseHealthCheckApi:
     synchronous and asynchronous implementations.
 
     For more information on Gotenberg's health check endpoint, see:
-    https://gotenberg.dev/docs/routes#health
+    https://gotenberg.dev/docs/system/health
     """
 
     HEALTH_ENDPOINT: Final[str] = "/health"
@@ -186,7 +186,7 @@ class SyncHealthCheckApi(_BaseHealthCheckApi, AbstractContextManager, SyncBaseAp
     on the Gotenberg service.
 
     For more information on Gotenberg's health check endpoint, see:
-    https://gotenberg.dev/docs/routes#health
+    https://gotenberg.dev/docs/system/health
     """
 
     def health(self) -> HealthStatus:
@@ -197,7 +197,7 @@ class SyncHealthCheckApi(_BaseHealthCheckApi, AbstractContextManager, SyncBaseAp
         and returns the parsed health status.
 
         For more details on the health check API, see:
-        https://gotenberg.dev/docs/routes#health
+        https://gotenberg.dev/docs/system/health
 
         Returns:
             HealthStatus: An object representing the current health status of the Gotenberg service.
@@ -238,7 +238,7 @@ class AsyncHealthCheckApi(_BaseHealthCheckApi, AbstractAsyncContextManager, Asyn
     on the Gotenberg service.
 
     For more information on Gotenberg's health check endpoint, see:
-    https://gotenberg.dev/docs/routes#health
+    https://gotenberg.dev/docs/system/health
     """
 
     async def health(self) -> HealthStatus:
@@ -249,7 +249,7 @@ class AsyncHealthCheckApi(_BaseHealthCheckApi, AbstractAsyncContextManager, Asyn
         and returns the parsed health status.
 
         For more details on the health check API, see:
-        https://gotenberg.dev/docs/routes#health
+        https://gotenberg.dev/docs/system/health
 
         Returns:
             HealthStatus: An object representing the current health status of the Gotenberg service.

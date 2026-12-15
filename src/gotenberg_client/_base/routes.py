@@ -347,7 +347,7 @@ class BaseRoute(ABC, Generic[ClientT]):
         Set the desired output filename for the generated file.
 
         Sets the Gotenberg-Output-Filename header to control the output filename.
-        See [documentation](https://gotenberg.dev/docs/routes#output-filename) for more details.
+        See [documentation](https://gotenberg.dev/docs/getting-started/requests#name-the-result) for more details.
 
         Args:
             filename (str): The desired filename for the output file.
@@ -366,7 +366,7 @@ class BaseRoute(ABC, Generic[ClientT]):
         Set a trace ID for request tracing in Gotenberg.
 
         Sets the Gotenberg-Trace header for request tracing.
-        See [documentation](https://gotenberg.dev/docs/routes#request-tracing) for more details.
+        See [documentation](https://gotenberg.dev/docs/getting-started/requests#follow-a-request) for more details.
 
         Args:
             trace_id (str): The trace ID to use for the request.

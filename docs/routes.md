@@ -5,11 +5,11 @@ This page lists the routes and options of the Gotenberg 9 client. PDF operations
 ## Chromium
 
 Access to the Chromium module of Gotenberg, as documented
-[here](https://gotenberg.dev/docs/routes#convert-with-chromium).
+[here](https://gotenberg.dev/docs/getting-started/routes#chromium).
 
 ### URL into PDF
 
-[Gotenberg Documentation Link](https://gotenberg.dev/docs/routes#url-into-pdf-route)
+[Gotenberg Documentation Link](https://gotenberg.dev/docs/chromium/convert-url)
 
 Route Access: `client.chromium.url_to_pdf()`
 
@@ -21,7 +21,7 @@ See also [common Chromium options](#chromium-common-options)
 
 ### HTML file into PDF
 
-[Gotenberg Documentation Link](https://gotenberg.dev/docs/routes#html-file-into-pdf-route)
+[Gotenberg Documentation Link](https://gotenberg.dev/docs/chromium/convert-html)
 
 Route Access: `client.chromium.html_to_pdf()`
 
@@ -46,7 +46,7 @@ See also [common Chromium options](#chromium-common-options).
 
 ### Markdown file(s) into PDF
 
-[Gotenberg Documentation Link](https://gotenberg.dev/docs/routes#markdown-files-into-pdf-route)
+[Gotenberg Documentation Link](https://gotenberg.dev/docs/chromium/convert-markdown)
 
 Route Access: `client.chromium.markdown_to_pdf()`
 
@@ -73,7 +73,7 @@ See also [common Chromium options](#chromium-common-options).
 
 ### Screenshot Routes
 
-[Gotenberg Documentation Link](https://gotenberg.dev/docs/routes#screenshots-route)
+Gotenberg Documentation Links: [from a URL](https://gotenberg.dev/docs/chromium/screenshot-url), [from HTML](https://gotenberg.dev/docs/chromium/screenshot-html), [from Markdown](https://gotenberg.dev/docs/chromium/screenshot-markdown)
 
 Three screenshot routes are available, each corresponding to a different input source:
 
@@ -115,7 +115,7 @@ This route also supports other Chromium options:
 
 #### Page Properties
 
-[Gotenberg Documentation Link](https://gotenberg.dev/docs/routes#page-properties-chromium)
+[Gotenberg Documentation Link](https://gotenberg.dev/docs/chromium/convert-html#set-the-page-size-and-margins)
 
 | Gotenberg Option                                                                                | Route Configuration                      | Python Type                   | Notes                                                                                      |
 | ----------------------------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------ |
@@ -134,7 +134,7 @@ This route also supports other Chromium options:
 
 #### Header & Footer
 
-[Gotenberg Documentation Link](https://gotenberg.dev/docs/routes#header-footer-chromium)
+[Gotenberg Documentation Link](https://gotenberg.dev/docs/chromium/convert-html#add-a-header-and-a-footer)
 
 | Gotenberg Option | Route Configuration    | Python Type | Notes                                         |
 | ---------------- | ---------------------- | ----------- | --------------------------------------------- |
@@ -145,7 +145,7 @@ This route also supports other Chromium options:
 
 #### Render Control
 
-[Gotenberg Documentation Link](https://gotenberg.dev/docs/routes#wait-before-rendering-chromium)
+[Gotenberg Documentation Link](https://gotenberg.dev/docs/chromium/convert-html#wait-for-the-page)
 
 | Gotenberg Option      | Route Configuration         | Python Type                                    | Notes                                          |
 | --------------------- | --------------------------- | ---------------------------------------------- | ---------------------------------------------- |
@@ -155,7 +155,7 @@ This route also supports other Chromium options:
 
 #### Emulated Media Type
 
-[Gotenberg Documentation Link](https://gotenberg.dev/docs/routes#emulated-media-type-chromium)
+[Gotenberg Documentation Link](https://gotenberg.dev/docs/chromium/convert-html#style-the-print)
 
 | Gotenberg Option    | Route Configuration      | Python Type                  | Notes |
 | ------------------- | ------------------------ | ---------------------------- | ----- |
@@ -163,7 +163,7 @@ This route also supports other Chromium options:
 
 #### Cookies
 
-[Gotenberg Documentation Link](https://gotenberg.dev/docs/routes#cookies-chromium)
+[Gotenberg Documentation Link](https://gotenberg.dev/docs/chromium/convert-url#log-in)
 
 | Gotenberg Option | Route Configuration | Python Type       | Notes |
 | ---------------- | ------------------- | ----------------- | ----- |
@@ -171,7 +171,7 @@ This route also supports other Chromium options:
 
 #### Custom HTTP Headers
 
-[Gotenberg Documentation Link](https://gotenberg.dev/docs/routes#custom-http-headers-chromium)
+[Gotenberg Documentation Link](https://gotenberg.dev/docs/chromium/convert-url#log-in)
 
 | Gotenberg Option   | Route Configuration     | Python Type      | Notes                                                 |
 | ------------------ | ----------------------- | ---------------- | ----------------------------------------------------- |
@@ -180,7 +180,7 @@ This route also supports other Chromium options:
 
 #### HTTP Status Codes
 
-[Gotenberg Documentation Link](https://gotenberg.dev/docs/routes#invalid-http-status-codes-chromium)
+[Gotenberg Documentation Link](https://gotenberg.dev/docs/chromium/convert-url#fail-on-errors)
 
 | Gotenberg Option        | Route Configuration            | Python Type            | Notes |
 | ----------------------- | ------------------------------ | ---------------------- | ----- |
@@ -188,7 +188,7 @@ This route also supports other Chromium options:
 
 #### Network Errors
 
-[Gotenberg Documentation Link](https://gotenberg.dev/docs/routes#network-errors-chromium)
+[Gotenberg Documentation Link](https://gotenberg.dev/docs/chromium/convert-url#fail-on-errors)
 
 | Gotenberg Option              | Route Configuration                                                          | Python Type | Notes |
 | ----------------------------- | ---------------------------------------------------------------------------- | ----------- | ----- |
@@ -196,7 +196,7 @@ This route also supports other Chromium options:
 
 #### Console Exceptions
 
-[Gotenberg Documentation Link](https://gotenberg.dev/docs/routes#console-exceptions-chromium)
+[Gotenberg Documentation Link](https://gotenberg.dev/docs/chromium/convert-url#fail-on-errors)
 
 | Gotenberg Option            | Route Configuration                    | Python Type                                                               | Notes                |
 | --------------------------- | -------------------------------------- | ------------------------------------------------------------------------- | -------------------- |
@@ -214,7 +214,7 @@ This route also supports other Chromium options:
 
 #### JavaScript Timing
 
-[Gotenberg Documentation](https://gotenberg.dev/docs/convert-with-chromium/convert-url-to-pdf#javascript-timing)
+[Gotenberg Documentation](https://gotenberg.dev/docs/chromium/convert-html#wait-for-an-element)
 
 | Gotenberg Option  | Route Configuration    | Python Type | Notes |
 | ----------------- | ---------------------- | ----------- | ----- |
@@ -222,7 +222,7 @@ This route also supports other Chromium options:
 
 #### Emulated Media Features
 
-[Gotenberg Documentation](https://gotenberg.dev/docs/convert-with-chromium/convert-url-to-pdf#emulated-media-type)
+[Gotenberg Documentation](https://gotenberg.dev/docs/chromium/convert-html#style-the-print)
 
 | Gotenberg Option        | Route Configuration          | Python Type         | Notes                                   |
 | ----------------------- | ---------------------------- | ------------------- | --------------------------------------- |
@@ -230,7 +230,7 @@ This route also supports other Chromium options:
 
 #### Resource Status Codes
 
-[Gotenberg Documentation](https://gotenberg.dev/docs/convert-with-chromium/convert-url-to-pdf#invalid-http-status-codes)
+[Gotenberg Documentation](https://gotenberg.dev/docs/chromium/convert-url#fail-on-errors)
 
 | Gotenberg Option                  | Route Configuration                      | Python Type            | Notes |
 | --------------------------------- | ---------------------------------------- | ---------------------- | ----- |
@@ -444,7 +444,7 @@ with GotenbergClient("http://localhost:3000") as client:
 
 ## PDF Reads
 
-[Gotenberg Documentation](https://gotenberg.dev/docs/pdf)
+[Gotenberg Documentation](https://gotenberg.dev/docs/getting-started/routes#pdf-routes)
 
 Six routes on `client.pdf` answer JSON about PDFs you already have, and not a PDF. Add the PDFs with `.add_file()` or `.add_files()`, which follow the same rules as the [PDF Pipe](#pdf-pipe) route. They take no stages, so there is no `add_stage()`. `run()` and `run_with_retry()` return a `dict` keyed by each PDF's upload name, so the name you give a PDF is the key you read its value under.
 
@@ -475,7 +475,7 @@ with GotenbergClient("http://localhost:3000") as client:
 
 ## Health Check
 
-[Gotenberg Documentation](https://gotenberg.dev/docs/routes#health-check-route)
+[Gotenberg Documentation](https://gotenberg.dev/docs/system/health)
 
 Route Access: `client.health.health()`
 
@@ -493,7 +493,7 @@ Returns a `HealthStatus` object with:
 
 ## Version
 
-[Gotenberg Documentation](https://gotenberg.dev/docs/routes#version-route)
+[Gotenberg Documentation](https://gotenberg.dev/docs/system/version)
 
 Route Access: `client.version.get()`
 
@@ -517,7 +517,7 @@ with GotenbergClient("http://localhost:3000") as client:
 
 ### Request Tracing
 
-[Gotenberg Documentation](https://gotenberg.dev/docs/routes#request-tracing)
+[Gotenberg Documentation](https://gotenberg.dev/docs/getting-started/requests#follow-a-request)
 
 Set a trace ID on any route to correlate Gotenberg server logs with your requests:
 
@@ -528,7 +528,7 @@ response = route.index(Path("index.html")).trace_id("my-request-123").run()
 
 ### Output Filename
 
-[Gotenberg Documentation](https://gotenberg.dev/docs/routes#output-filename)
+[Gotenberg Documentation](https://gotenberg.dev/docs/getting-started/requests#name-the-result)
 
 Control the filename Gotenberg sets in the `Content-Disposition` response header:
 

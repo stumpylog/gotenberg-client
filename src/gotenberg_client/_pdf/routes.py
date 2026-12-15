@@ -181,7 +181,7 @@ class _BaseReadRoute(_PdfInputsMixin[ClientT], Generic[ClientT, ValueT]):
     to them here. The result is a dict keyed by each PDF's upload name, so the name you give a PDF is the key you
     read its value under.
 
-    https://gotenberg.dev/docs/pdf
+    https://gotenberg.dev/docs/getting-started/routes#pdf-routes
     """
 
     def password(self, password: str) -> Self:
