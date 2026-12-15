@@ -1,6 +1,6 @@
-# This file configures pre-commit hooks.
-# See https://pre-commit.com/ for general information
-# See https://pre-commit.com/hooks.html for a listing of possible hooks
+# This file configures the Git hooks run by prek (https://prek.j178.dev/).
+# It uses the pre-commit config format, see https://pre-commit.com/hooks.html for a listing of possible hooks.
+# Run them with `hatch run prek:check`, install them with `hatch run prek:install`.
 repos:
   # General hooks
   - repo: https://github.com/pre-commit/pre-commit-hooks

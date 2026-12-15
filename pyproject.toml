@@ -138,12 +138,12 @@ run-cov = [
 template = "prek"
 detached = true
 dependencies = [
-  "pre-commit ~= 4.5",
   "prek ~= 0.4",
 ]
 [tool.hatch.envs.prek.scripts]
 check = [ "prek run --all-files" ]
-update = [ "pre-commit autoupdate" ]
+install = [ "prek install" ]
+update = [ "prek update" ]
 #
 # Custom Environments
 #
