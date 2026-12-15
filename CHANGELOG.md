@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `PaperSize.A0`, `PaperSize.A1` and `PaperSize.A2`, which need Gotenberg 9.5.0 or newer
+- `PdfInfo.signed`, whether the PDF carries a digital signature, reported by Gotenberg 9.5.0 and newer
+
+### Changed
+
+- Tests run against Gotenberg 9.14.0 instead of 9.0.0
+- The `Select` docs describe open ranges and `!` exclusions in page selections (Gotenberg 9.2.0 and newer), and `DownloadFromUrl.filename` no longer says Gotenberg ignores it (it works from 9.2.0)
+
 ## [2.0.0] - 2026-11-29
 
 Version 2 targets Gotenberg 9 only. Gotenberg 8 users stay on 1.x, 1.2.0 is the last v1 release. See the [migration guide](https://stumpylog.github.io/gotenberg-client/latest/migrating-to-v2/) for a table of every v1 method and its v2 replacement.

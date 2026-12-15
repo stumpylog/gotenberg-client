@@ -6,6 +6,7 @@ import zipfile
 from collections.abc import Mapping
 from io import BytesIO
 from pathlib import Path
+from typing import NotRequired
 from typing import TypedDict
 from urllib.parse import unquote
 
@@ -17,6 +18,9 @@ from gotenberg_client._errors import WrongResponseKindError
 class PdfInfo(TypedDict):
     """
     The facts `client.pdf.info()` reports about one PDF.
+
+    `signed` says whether the PDF carries a digital signature. Gotenberg does not check the signature, and an
+    empty signature field does not count. Gotenberg 9.5.0 added it, so an older 9.x server leaves it out.
     """
 
     pages: int
@@ -25,6 +29,7 @@ class PdfInfo(TypedDict):
     tagged: bool
     linearized: bool
     formFields: bool
+    signed: NotRequired[bool]
 
 
 class PdfViolation(TypedDict):

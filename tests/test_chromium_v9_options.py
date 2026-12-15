@@ -71,6 +71,7 @@ class TestChromiumV9OptionsMocked:
             pytest.param(lambda r: r.paper_size(PaperSize.A4), "paperSize", "A4", id="a4"),
             pytest.param(lambda r: r.paper_size(PaperSize.Letter), "paperSize", "Letter", id="letter"),
             pytest.param(lambda r: r.paper_size(PaperSize.Tabloid), "paperSize", "Tabloid", id="tabloid"),
+            pytest.param(lambda r: r.paper_size(PaperSize.A0), "paperSize", "A0", id="a0"),
             pytest.param(
                 lambda r: r.skip_network_almost_idle_event(skip=True),
                 "skipNetworkAlmostIdleEvent",
@@ -115,6 +116,9 @@ class TestChromiumV9OptionsMocked:
 
     def test_paper_size_values(self):
         assert {x.name: x.value for x in PaperSize} == {
+            "A0": "A0",
+            "A1": "A1",
+            "A2": "A2",
             "A3": "A3",
             "A4": "A4",
             "A5": "A5",
