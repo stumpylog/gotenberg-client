@@ -22,7 +22,7 @@ class SyncPdfApi(SyncBaseApi):
     """
     Represents the Gotenberg 9 routes that work on existing PDFs.
 
-    https://gotenberg.dev/docs/pdf
+    https://gotenberg.dev/docs/getting-started/routes#pdf-routes
     """
 
     def pipe(self) -> SyncPipeRoute:
@@ -112,7 +112,7 @@ class AsyncPdfApi(AsyncBaseApi):
     """
     Represents the Gotenberg 9 routes that work on existing PDFs, asynchronously.
 
-    https://gotenberg.dev/docs/pdf
+    https://gotenberg.dev/docs/getting-started/routes#pdf-routes
     """
 
     def pipe(self) -> AsyncPipeRoute:

@@ -32,7 +32,7 @@ class CookieJar:
     """
     A cookie to send with Chromium requests.
 
-    See https://gotenberg.dev/docs/routes#cookies-chromium
+    See https://gotenberg.dev/docs/chromium/convert-url#log-in
 
     Attributes:
         name (str): The cookie name.

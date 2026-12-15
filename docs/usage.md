@@ -141,7 +141,7 @@ Routes are not context managers. A route opens the files it uploads only while a
 
 ## Routes
 
-The library supports all the [routes](https://gotenberg.dev/docs/routes) defined
+The library supports all the [routes](https://gotenberg.dev/docs/getting-started/routes) defined
 by the Gotenberg API, with the exception of the Prometheus metrics endpoint.
 
 To utilize a route, you first select the module which provides it, then the actual
@@ -269,7 +269,7 @@ class Watermark:
 
 ## Webhooks
 
-Gotenberg supports [webhooks](https://gotenberg.dev/docs/webhook). Instead of waiting for the response, Gotenberg POSTs the result to a URL you provide. Configure webhooks on the client before making requests:
+Gotenberg supports [webhooks](https://gotenberg.dev/docs/webhook-download#send-a-webhook). Instead of waiting for the response, Gotenberg POSTs the result to a URL you provide. Configure webhooks on the client before making requests:
 
 ```python
 from gotenberg_client import GotenbergClient

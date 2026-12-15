@@ -28,7 +28,7 @@ ConsoleMessageType = Literal["log", "debug", "info", "warning", "error", "assert
 
 class SinglePageMixin:
     """
-    See [documentation](https://gotenberg.dev/docs/routes#page-properties-chromium) for more details
+    See [documentation](https://gotenberg.dev/docs/chromium/convert-html#fit-the-content-on-one-page) for more details
 
     Allows configuring the 'singlePage' property for Chromium-based conversions.
     This property instructs Chromium to render the output PDF as a single-page document.
@@ -56,7 +56,7 @@ class SinglePageMixin:
 
 class PageSizeMixin:
     """
-    See [documentation](https://gotenberg.dev/docs/routes#page-properties-chromium) for more details
+    See [documentation](https://gotenberg.dev/docs/chromium/convert-html#pick-a-paper-size) for more details
 
     Allows configuring the 'pageSize' property for Chromium-based conversions.
     This property defines the dimensions of the output PDF page.
@@ -96,7 +96,7 @@ class PageSizeMixin:
 
 class MarginMixin:
     """
-    See [documentation](https://gotenberg.dev/docs/routes#page-properties-chromium) for more details.
+    See [documentation](https://gotenberg.dev/docs/chromium/convert-html#set-the-margins) for more details.
     """
 
     def margins(self, margins: PageMarginsType) -> Self:
@@ -115,7 +115,7 @@ class MarginMixin:
 
 class CssPageSizeMixin:
     """
-    See [documentation](https://gotenberg.dev/docs/routes#page-properties-chromium) for more details.
+    See [documentation](https://gotenberg.dev/docs/chromium/convert-html#let-the-css-decide) for more details.
     """
 
     def prefer_css_page_size(self, *, prefer: bool) -> Self:
@@ -155,7 +155,7 @@ class NativeBookmarksMixin:
 
 class PrintBackgroundMixin:
     """
-    See [documentation](https://gotenberg.dev/docs/routes#page-properties-chromium) for more details.
+    See [documentation](https://gotenberg.dev/docs/chromium/convert-html#print-backgrounds) for more details.
     """
 
     def print_background(self, *, print_background: bool) -> Self:
@@ -174,7 +174,7 @@ class PrintBackgroundMixin:
 
 class OmitBackgroundMixin:
     """
-    See [documentation](https://gotenberg.dev/docs/routes#page-properties-chromium) for more details.
+    See [documentation](https://gotenberg.dev/docs/chromium/screenshot-url#drop-the-background) for more details.
     """
 
     def omit_background(self, *, omit_background: bool) -> Self:
@@ -193,7 +193,7 @@ class OmitBackgroundMixin:
 
 class PageOrientMixin:
     """
-    See [documentation](https://gotenberg.dev/docs/routes#page-properties-chromium) for more details.
+    See [documentation](https://gotenberg.dev/docs/chromium/convert-html#turn-it-sideways) for more details.
     """
 
     def orient(self, orient: PageOrientation) -> Self:
@@ -212,7 +212,7 @@ class PageOrientMixin:
 
 class ScaleMixin:
     """
-    See [documentation](https://gotenberg.dev/docs/routes#page-properties-chromium) for more details.
+    See [documentation](https://gotenberg.dev/docs/chromium/convert-html#fit-the-content-on-one-page) for more details.
 
     Allows specifying a scale factor for the generated PDF. This can be used to
     increase or decrease the size of the content.
@@ -261,7 +261,7 @@ class HeaderFooterMixin:
      Allows specifying a header and/or footer HTML file to be included in
     the generated PDF.
 
-    See [documentation](https://gotenberg.dev/docs/routes#header-footer-chromium) for more details.
+    See [documentation](https://gotenberg.dev/docs/chromium/convert-html#add-a-header-and-a-footer) for more details.
 
     """
 
@@ -313,7 +313,7 @@ class RenderControlMixin:
     before rendering begins and to specify an expression to wait for.
 
 
-    See [documentation](https://gotenberg.dev/docs/routes#wait-before-rendering-chromium) for more details.
+    See [documentation](https://gotenberg.dev/docs/chromium/convert-html#wait-for-the-page) for more details.
 
     """
 
@@ -370,7 +370,7 @@ class EmulatedMediaMixin:
     """
     Allows to emulate different media types (print or screen) during rendering.
 
-    See [documentation](https://gotenberg.dev/docs/routes#emulated-media-type-chromium) for more details.
+    See [documentation](https://gotenberg.dev/docs/chromium/convert-html#style-the-print) for more details.
     """
 
     def emulated_media_type(self, media_type: Literal["print", "screen"]) -> Self:
@@ -391,7 +391,7 @@ class CookiesMixin:
     """
     Allows to set cookies for the route
 
-    See [documentation](https://gotenberg.dev/docs/routes#cookies-chromium) for more details.
+    See [documentation](https://gotenberg.dev/docs/chromium/convert-url#log-in) for more details.
     """
 
     def cookies(self, cookies: list[CookieJar]) -> Self:
@@ -411,7 +411,7 @@ class CookiesMixin:
 
 class CustomHTTPHeaderMixin:
     """
-    https://gotenberg.dev/docs/routes#custom-http-headers-chromium
+    https://gotenberg.dev/docs/chromium/convert-url#log-in
     """
 
     def user_agent(self, agent: str) -> Self:
@@ -433,7 +433,7 @@ class CustomHTTPHeaderMixin:
 
 class InvalidStatusCodesMixin:
     """
-    https://gotenberg.dev/docs/routes#invalid-http-status-codes-chromium
+    https://gotenberg.dev/docs/chromium/convert-url#fail-on-errors
     """
 
     def fail_on_http_status_codes(self, codes: Iterable[HTTPStatus]) -> Self:
@@ -447,7 +447,7 @@ class InvalidStatusCodesMixin:
 
 class NetworkErrorsMixin:
     """
-    https://gotenberg.dev/docs/routes#network-errors-chromium
+    https://gotenberg.dev/docs/chromium/convert-url#fail-on-errors
     """
 
     def fail_on_resource_loading_failed(self, *, fail_on_resource_loading_failed: bool) -> Self:
@@ -457,7 +457,7 @@ class NetworkErrorsMixin:
 
 class ConsoleExceptionMixin:
     """
-    https://gotenberg.dev/docs/routes#console-exceptions-chromium
+    https://gotenberg.dev/docs/chromium/convert-url#fail-on-errors
     """
 
     def fail_on_console_exceptions(self, *, fail: bool) -> Self:
@@ -498,7 +498,7 @@ class NetworkIdleMixin:
 
 class ScreenShotSettingsMixin:
     """
-    https://gotenberg.dev/docs/routes#screenshots-route
+    https://gotenberg.dev/docs/chromium/screenshot-url#pick-the-format
     """
 
     QUALITY_MAX: Final[int] = 100
@@ -582,7 +582,7 @@ class ScreenShotSettingsMixin:
 
 class WaitForSelectorMixin:
     """
-    https://gotenberg.dev/docs/convert-with-chromium/convert-url-to-pdf#javascript-timing
+    https://gotenberg.dev/docs/chromium/convert-html#wait-for-an-element
     Wait for a CSS selector to appear before rendering.
     """
 
@@ -593,7 +593,7 @@ class WaitForSelectorMixin:
 
 class EmulatedMediaFeaturesMixin:
     """
-    https://gotenberg.dev/docs/convert-with-chromium/convert-url-to-pdf#emulated-media-type
+    https://gotenberg.dev/docs/chromium/convert-html#style-the-print
     Override specific CSS media features (e.g., prefers-color-scheme).
     """
 
@@ -609,7 +609,7 @@ class EmulatedMediaFeaturesMixin:
 
 class ResourceStatusCodesMixin:
     """
-    https://gotenberg.dev/docs/convert-with-chromium/convert-url-to-pdf#invalid-http-status-codes
+    https://gotenberg.dev/docs/chromium/convert-url#fail-on-errors
     Fail the conversion if any loaded resource returns one of the specified HTTP status codes.
     """
 
@@ -625,7 +625,7 @@ class ResourceStatusCodesMixin:
 
 class IgnoreResourceDomainsMixin:
     """
-    https://gotenberg.dev/docs/convert-with-chromium/convert-url-to-pdf#invalid-http-status-codes
+    https://gotenberg.dev/docs/chromium/convert-url#fail-on-errors
     Domains to exclude from resource status code checking.
     """
 
