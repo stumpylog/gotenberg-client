@@ -268,9 +268,12 @@ class PaperSize(StrEnum):
     A named paper size for the Gotenberg 9 `paperSize` form field.
 
     Chromium prints on Letter when no size is given. `paperWidth` and `paperHeight` (see `PageSize`)
-    override one side of the named size.
+    override one side of the named size. `A0`, `A1` and `A2` need Gotenberg 9.5.0 or newer.
     """
 
+    A0 = "A0"
+    A1 = "A1"
+    A2 = "A2"
     A3 = "A3"
     A4 = "A4"
     A5 = "A5"
@@ -437,7 +440,7 @@ class DownloadFromUrl:
         extra_http_headers (dict[str, str] | None): Extra HTTP headers to send when fetching
             this URL.
         filename (str | None): The name to give the downloaded file, for a server that sends no
-            ``Content-Disposition`` header. Sent on the wire, but the pinned Gotenberg 9.0.0 image ignores it.
+            ``Content-Disposition`` header. Needs Gotenberg 9.2.0 or newer; older 9.x images ignore it.
     """
 
     url: str

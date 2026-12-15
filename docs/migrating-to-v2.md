@@ -204,7 +204,7 @@ No old names are kept as aliases. Every option is one method named after the Got
 
 New in v2: `paper_size()` taking a `PaperSize`, `wait_for_window_status()`, `selector()` and `device_scale_factor()` on screenshots, `fail_on_console_message_types()` and `archives()`.
 
-`PaperSize` has `A3`, `A4`, `A5`, `B4`, `B5`, `Letter`, `Legal` and `Tabloid`. The Gotenberg 9.0.0 image rejects A0, A1 and A2, so for those use `.size(gotenberg_client.constants.A2)` or build your own `PageSize`.
+`PaperSize` has `A0`, `A1`, `A2`, `A3`, `A4`, `A5`, `B4`, `B5`, `Letter`, `Legal` and `Tabloid`. `A0`, `A1` and `A2` need Gotenberg 9.5.0 or newer; on an older 9.x image use `.size(gotenberg_client.constants.A2)` or build your own `PageSize`.
 
 ### LibreOffice
 
@@ -246,7 +246,7 @@ Each of these is dropped, with the nearest alternative where one exists.
 | `.epub` for LibreOffice                                                                                | None. Convert the file to another format first                                                                                                                  |
 | Split `unify`                                                                                          | `Select(pages=...)` keeps the listed pages in one PDF                                                                                                           |
 
-`DownloadFromUrl` also lost `field` and gained `filename`, the name to give the downloaded file. The pinned 9.0.0 image ignores `filename` today even though the Gotenberg documentation lists it, so a server that sends no `Content-Disposition` header still needs a URL path with an extension.
+`DownloadFromUrl` also lost `field` and gained `filename`, the name to give the downloaded file. Gotenberg 9.2.0 and newer use `filename` for a server that sends no `Content-Disposition` header. Older 9.x images ignore it, so there the file needs a `Content-Disposition` header or a URL path with an extension.
 
 ## Webhooks
 

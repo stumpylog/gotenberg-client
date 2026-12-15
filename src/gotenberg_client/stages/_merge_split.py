@@ -68,6 +68,8 @@ class Select:
 
     Args:
         pages (str): A page, a range, a list such as `3,1` or `1-2`, or one keyword: all, odd, even, last.
+            Ranges may be open at one end, `3-` or `-3`, and `!` excludes a part: `!1` is every page but the
+            first, `odd,!1` the odd pages after the first. Open ranges and `!` need Gotenberg 9.2.0 or newer.
     """
 
     pages: str

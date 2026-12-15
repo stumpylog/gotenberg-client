@@ -29,7 +29,15 @@ from tests.utils import verify_stream_contains
 PAYLOAD = b"%PDF-1.4 not really"
 JSON_HEADERS = {"Content-Type": "application/json"}
 
-INFO = {"pages": 3, "version": "1.4", "encrypted": False, "tagged": False, "linearized": False, "formFields": True}
+INFO = {
+    "pages": 3,
+    "version": "1.4",
+    "encrypted": False,
+    "tagged": False,
+    "linearized": False,
+    "formFields": True,
+    "signed": False,
+}
 VALIDATION = {
     "profile": "PDF/A-2b",
     "compliant": False,
@@ -323,7 +331,8 @@ class TestPdfReadsLive:
         if name == "info":
             assert value["pages"] == 3
             assert value["encrypted"] is False
-            assert set(value) == {"pages", "version", "encrypted", "tagged", "linearized", "formFields"}
+            assert value["signed"] is False
+            assert set(value) == {"pages", "version", "encrypted", "tagged", "linearized", "formFields", "signed"}
         elif name == "validate":
             assert value["profile"] == "PDF/A-2b"
             assert value["compliant"] is False

@@ -5,7 +5,7 @@ networks:
   gotenberg-test-net:
 services:
   gotenberg-client-test-server:
-    image: docker.io/gotenberg/gotenberg:9.0.0
+    image: docker.io/gotenberg/gotenberg:9.14.0
     networks:
       - gotenberg-test-net
     ports:
