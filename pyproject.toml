@@ -68,9 +68,9 @@ template = "docs"
 # detached = true
 dependencies = [
   "mike ~= 2.2",
-  "mkdocs-material[imaging] ~= 9.7",
+  "mkdocs-material[imaging] ~= 9.8",
   "mkdocs-minify-plugin ~= 0.8",
-  "mkdocstrings[python] ~= 1.0",
+  "mkdocstrings[python] >= 1.0.8, < 2",
 ]
 [tool.hatch.envs.docs.scripts]
 build = [ "mkdocs build" ]
@@ -85,17 +85,18 @@ serve = [
 ]
 [tool.hatch.envs.hatch-static-analysis]
 # https://hatch.pypa.io/latest/config/internal/static-analysis/
-dependencies = [ "ruff == 0.17.1" ]
+dependencies = [ "ruff == 0.17.7" ]
 config-path = "none"
 [tool.hatch.envs.hatch-test]
 dependencies = [
   "coverage-enable-subprocess == 1.0",
-  "coverage[toml] ~= 7.13",
-  "pytest ~= 9.0",
-  "pytest-mock ~= 3.15",
-  "pytest-randomly ~= 4.1",
-  "pytest-rerunfailures ~= 16.1",
-  "pytest-xdist[psutil] ~= 3.8",
+  "coverage[toml] ~= 7.18",
+  "pytest ~= 9.2",
+  "pytest-mock ~= 3.17",
+  "pytest-randomly ~= 4.1; python_version < '3.11'",
+  "pytest-randomly ~= 5.1; python_version >= '3.11'",
+  "pytest-rerunfailures ~= 16.7",
+  "pytest-xdist[psutil] ~= 3.9",
 ]
 extra-dependencies = [
   "httpx[http2]>=0.27",
@@ -138,7 +139,7 @@ run-cov = [
 template = "prek"
 detached = true
 dependencies = [
-  "prek ~= 0.4",
+  "prek ~= 0.6",
 ]
 [tool.hatch.envs.prek.scripts]
 check = [ "prek run --all-files" ]
@@ -153,7 +154,7 @@ dependencies = [
   "httpx",
   "httpx2",
   "magika>=1",
-  "mypy ~= 2.1",
+  "mypy ~= 2.4",
   "niquests>=3",
   "pikepdf",
   "pypdf",
