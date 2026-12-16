@@ -16,10 +16,10 @@ import pytest
 from gotenberg_client import AsyncGotenbergClient
 from gotenberg_client import CannotExtractHereError
 from gotenberg_client import GotenbergClient
+from gotenberg_client import GotenbergResponse
 from gotenberg_client import HttpStatusError
 from gotenberg_client import MaxRetriesExceededError
-from gotenberg_client import ZipFileResponse
-from tests.utils import verify_stream_contains
+from gotenberg_client.stages import Merge
 
 if TYPE_CHECKING:
     from httpx import Request
@@ -34,14 +34,16 @@ class TestMiscFunctionality:
         sample_directory: Path,
     ):
         trace_id = str(uuid.uuid4())
-        with sync_client.merge.merge() as route:
-            resp = (
-                route.merge([sample_directory / "z_first_merge.pdf", sample_directory / "a_merge_second.pdf"])
-                .trace_id(
-                    trace_id,
-                )
-                .run_with_retry()
+        resp = (
+            sync_client.pdf.pipe()
+            .add_file(sample_directory / "z_first_merge.pdf", name="1-first.pdf")
+            .add_file(sample_directory / "a_merge_second.pdf", name="2-second.pdf")
+            .add_stage(Merge())
+            .trace_id(
+                trace_id,
             )
+            .run_with_retry()
+        )
 
         assert resp.status_code == HTTPStatus.OK
         assert "Content-Type" in resp.headers
@@ -55,14 +57,16 @@ class TestMiscFunctionality:
         sample_directory: Path,
     ):
         filename = "my-cool-file"
-        with sync_client.merge.merge() as route:
-            resp = (
-                route.merge([sample_directory / "z_first_merge.pdf", sample_directory / "a_merge_second.pdf"])
-                .output_filename(
-                    filename,
-                )
-                .run_with_retry()
+        resp = (
+            sync_client.pdf.pipe()
+            .add_file(sample_directory / "z_first_merge.pdf", name="1-first.pdf")
+            .add_file(sample_directory / "a_merge_second.pdf", name="2-second.pdf")
+            .add_stage(Merge())
+            .output_filename(
+                filename,
             )
+            .run_with_retry()
+        )
 
         assert resp.status_code == HTTPStatus.OK
         assert "Content-Type" in resp.headers
@@ -81,15 +85,15 @@ class TestMiscFunctionality:
             tmp_path / "Карточка партнера Тауберг Альфа.odt",  # noqa: RUF001
         )
 
-        with sync_client.libre_office.to_pdf() as route:
-            resp = route.convert(copy).run_with_retry()
+        route = sync_client.libre_office.to_pdf()
+        resp = route.convert(copy).run_with_retry()
 
         assert resp.status_code == HTTPStatus.OK
         assert "Content-Type" in resp.headers
         assert resp.headers["Content-Type"] == "application/pdf"
 
     def test_extract_to_not_existing(self) -> None:
-        resp = ZipFileResponse(200, {}, b"")
+        resp = GotenbergResponse(200, {"Content-Type": "application/zip"}, b"")
 
         output = Path("does-not-exist")
 
@@ -112,10 +116,10 @@ class TestServerErrorRetry:
         # Response 5
         httpx_mock.add_response(method="POST", status_code=HTTPStatus.SERVICE_UNAVAILABLE)
 
-        with mock_sync_client.chromium.html_to_pdf() as route:
-            with pytest.raises(MaxRetriesExceededError) as exc_info:
-                _ = route.index(basic_html_file).run_with_retry(initial_retry_wait=0.1, retry_scale=0.1)
-            assert exc_info.value.response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
+        route = mock_sync_client.chromium.html_to_pdf()
+        with pytest.raises(MaxRetriesExceededError) as exc_info:
+            _ = route.index(basic_html_file).run_with_retry(initial_retry_wait=0.1, retry_scale=0.1)
+        assert exc_info.value.response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
 
     async def test_server_error_retry_async(
         self,
@@ -134,19 +138,19 @@ class TestServerErrorRetry:
         # Response 5
         httpx_mock.add_response(method="POST", status_code=HTTPStatus.SERVICE_UNAVAILABLE)
 
-        async with mock_async_client.chromium.html_to_pdf() as route:
-            with pytest.raises(MaxRetriesExceededError) as exc_info:
-                _ = await route.index(basic_html_file).run_with_retry(initial_retry_wait=0.1, retry_scale=0.1)
-            assert exc_info.value.response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
+        route = mock_async_client.chromium.html_to_pdf()
+        with pytest.raises(MaxRetriesExceededError) as exc_info:
+            _ = await route.index(basic_html_file).run_with_retry(initial_retry_wait=0.1, retry_scale=0.1)
+        assert exc_info.value.response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
 
     def test_not_a_server_error(self, mock_sync_client: GotenbergClient, basic_html_file: Path, httpx_mock: HTTPXMock):
         # Response 1
         httpx_mock.add_response(method="POST", status_code=HTTPStatus.NOT_FOUND)
 
-        with mock_sync_client.chromium.html_to_pdf() as route:
-            with pytest.raises(HttpStatusError) as exc_info:
-                _ = route.index(basic_html_file).run_with_retry(initial_retry_wait=0.1, retry_scale=0.1)
-            assert exc_info.value.response.status_code == HTTPStatus.NOT_FOUND
+        route = mock_sync_client.chromium.html_to_pdf()
+        with pytest.raises(HttpStatusError) as exc_info:
+            _ = route.index(basic_html_file).run_with_retry(initial_retry_wait=0.1, retry_scale=0.1)
+        assert exc_info.value.response.status_code == HTTPStatus.NOT_FOUND
 
     async def test_not_a_server_error_async(
         self,
@@ -157,10 +161,10 @@ class TestServerErrorRetry:
         # Response 1
         httpx_mock.add_response(method="POST", status_code=HTTPStatus.BAD_REQUEST)
 
-        async with mock_async_client.chromium.html_to_pdf() as route:
-            with pytest.raises(HttpStatusError) as exc_info:
-                _ = await route.index(basic_html_file).run_with_retry(initial_retry_wait=0.1, retry_scale=0.1)
-            assert exc_info.value.response.status_code == HTTPStatus.BAD_REQUEST
+        route = mock_async_client.chromium.html_to_pdf()
+        with pytest.raises(HttpStatusError) as exc_info:
+            _ = await route.index(basic_html_file).run_with_retry(initial_retry_wait=0.1, retry_scale=0.1)
+        assert exc_info.value.response.status_code == HTTPStatus.BAD_REQUEST
 
 
 class TestWebhookHeaders:
@@ -173,10 +177,10 @@ class TestWebhookHeaders:
         httpx_mock.add_response(method="POST", status_code=HTTPStatus.OK)
 
         mock_sync_client.add_webhook_url("http://myapi:3000/on-success")
-        mock_sync_client.add_error_webhook_url("http://myapi:3000/on-error")
+        mock_sync_client.set_webhook_events_url("http://myapi:3000/on-events")
 
-        with mock_sync_client.chromium.html_to_pdf() as route:
-            _ = route.index(basic_html_file).run_with_retry()
+        route = mock_sync_client.chromium.html_to_pdf()
+        _ = route.index(basic_html_file).run_with_retry()
 
         requests = httpx_mock.get_requests()
 
@@ -186,8 +190,7 @@ class TestWebhookHeaders:
 
         assert "Gotenberg-Webhook-Url" in request.headers
         assert request.headers["Gotenberg-Webhook-Url"] == "http://myapi:3000/on-success"
-        assert "Gotenberg-Webhook-Error-Url" in request.headers
-        assert request.headers["Gotenberg-Webhook-Error-Url"] == "http://myapi:3000/on-error"
+        assert request.headers["Gotenberg-Webhook-Events-Url"] == "http://myapi:3000/on-events"
 
     def test_webhook_http_methods(
         self,
@@ -198,12 +201,11 @@ class TestWebhookHeaders:
         httpx_mock.add_response(method="POST", status_code=HTTPStatus.OK)
 
         mock_sync_client.add_webhook_url("http://myapi:3000/on-success")
-        mock_sync_client.set_webhook_http_method("POST")
-        mock_sync_client.add_error_webhook_url("http://myapi:3000/on-error")
-        mock_sync_client.set_error_webhook_http_method("PATCH")
+        mock_sync_client.set_webhook_events_url("http://myapi:3000/on-events")
+        mock_sync_client.set_webhook_http_method("PATCH")
 
-        with mock_sync_client.chromium.html_to_pdf() as route:
-            _ = route.index(basic_html_file).run_with_retry()
+        route = mock_sync_client.chromium.html_to_pdf()
+        _ = route.index(basic_html_file).run_with_retry()
 
         requests = httpx_mock.get_requests()
 
@@ -212,9 +214,7 @@ class TestWebhookHeaders:
         request: Request = requests[0]
 
         assert "Gotenberg-Webhook-Method" in request.headers
-        assert request.headers["Gotenberg-Webhook-Method"] == "POST"
-        assert "Gotenberg-Webhook-Error-Method" in request.headers
-        assert request.headers["Gotenberg-Webhook-Error-Method"] == "PATCH"
+        assert request.headers["Gotenberg-Webhook-Method"] == "PATCH"
 
     def test_webhook_extra_headers(
         self,
@@ -229,8 +229,8 @@ class TestWebhookHeaders:
 
         mock_sync_client.set_webhook_extra_headers(headers)
 
-        with mock_sync_client.chromium.html_to_pdf() as route:
-            _ = route.index(basic_html_file).run_with_retry()
+        route = mock_sync_client.chromium.html_to_pdf()
+        _ = route.index(basic_html_file).run_with_retry()
 
         requests = httpx_mock.get_requests()
 
@@ -241,85 +241,3 @@ class TestWebhookHeaders:
         assert "Gotenberg-Webhook-Extra-Http-Headers" in request.headers
         assert request.headers["Gotenberg-Webhook-Extra-Http-Headers"] == headers_str
         assert loads(request.headers["Gotenberg-Webhook-Extra-Http-Headers"]) == headers
-
-
-class TestResetFormFieldsMixin:
-    @pytest.mark.parametrize(("value", "expected"), [(True, "true"), (False, "false")])
-    def test_reset_form_fields_on_pdf_start_sync(
-        self,
-        value: bool,  # noqa: FBT001
-        expected: str,
-        mock_sync_client: GotenbergClient,
-        basic_html_file: Path,
-        httpx_mock: HTTPXMock,
-    ) -> None:
-        httpx_mock.add_response(method="POST", status_code=HTTPStatus.OK)
-
-        with mock_sync_client.chromium.html_to_pdf() as route:
-            _ = route.index(basic_html_file).reset_form_fields_on_pdf_start(reset=value).run_with_retry()
-
-        requests = httpx_mock.get_requests()
-        assert len(requests) == 1
-
-        request: Request = requests[0]
-        verify_stream_contains(request, "resetFormFieldsOnPdfStart", expected)
-
-    @pytest.mark.parametrize(("value", "expected"), [(True, "true"), (False, "false")])
-    async def test_reset_form_fields_on_pdf_start_async(
-        self,
-        value: bool,  # noqa: FBT001
-        expected: str,
-        mock_async_client: AsyncGotenbergClient,
-        basic_html_file: Path,
-        httpx_mock: HTTPXMock,
-    ) -> None:
-        httpx_mock.add_response(method="POST", status_code=HTTPStatus.OK)
-
-        async with mock_async_client.chromium.html_to_pdf() as route:
-            _ = await route.index(basic_html_file).reset_form_fields_on_pdf_start(reset=value).run_with_retry()
-
-        requests = httpx_mock.get_requests()
-        assert len(requests) == 1
-
-        request: Request = requests[0]
-        verify_stream_contains(request, "resetFormFieldsOnPdfStart", expected)
-
-    @pytest.mark.parametrize(("value", "expected"), [(True, "true"), (False, "false")])
-    def test_reset_form_fields_on_pdf_end_sync(
-        self,
-        value: bool,  # noqa: FBT001
-        expected: str,
-        mock_sync_client: GotenbergClient,
-        basic_html_file: Path,
-        httpx_mock: HTTPXMock,
-    ) -> None:
-        httpx_mock.add_response(method="POST", status_code=HTTPStatus.OK)
-
-        with mock_sync_client.chromium.html_to_pdf() as route:
-            _ = route.index(basic_html_file).reset_form_fields_on_pdf_end(reset=value).run_with_retry()
-
-        requests = httpx_mock.get_requests()
-        assert len(requests) == 1
-
-        request: Request = requests[0]
-        verify_stream_contains(request, "resetFormFieldsOnPdfEnd", expected)
-
-    @pytest.mark.parametrize(("value", "expected"), [(True, "true"), (False, "false")])
-    async def test_reset_form_fields_on_pdf_end_async(
-        self,
-        value: bool,  # noqa: FBT001
-        expected: str,
-        mock_async_client: AsyncGotenbergClient,
-        basic_html_file: Path,
-        httpx_mock: HTTPXMock,
-    ) -> None:
-        httpx_mock.add_response(method="POST", status_code=HTTPStatus.OK)
-
-        async with mock_async_client.chromium.html_to_pdf() as route:
-            _ = await route.index(basic_html_file).reset_form_fields_on_pdf_end(reset=value).run_with_retry()
-
-        requests = httpx_mock.get_requests()
-        assert len(requests) == 1
-
-        request: Request = requests[0]
-        verify_stream_contains(request, "resetFormFieldsOnPdfEnd", expected)

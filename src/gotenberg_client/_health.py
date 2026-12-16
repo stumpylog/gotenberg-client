@@ -7,13 +7,13 @@ import enum
 import re
 from contextlib import AbstractAsyncContextManager
 from contextlib import AbstractContextManager
+from enum import StrEnum
 from types import TracebackType
 from typing import Final
 from typing import TypedDict
 
 from gotenberg_client._base import AsyncBaseApi
 from gotenberg_client._base import SyncBaseApi
-from gotenberg_client._typing_compat import StrEnum
 
 _TIME_RE = re.compile(
     r"(?P<year>\d{4})-"
@@ -143,7 +143,7 @@ class HealthStatus:
         tzinfo = None
         if timezone_str is not None:
             if timezone_str.lower() == "z":  # type: ignore[misc]
-                tzinfo = dt.timezone.utc
+                tzinfo = dt.UTC
             else:  # pragma: no cover
                 multi = -1 if timezone_str[0:1] == "-" else 1  # type: ignore[misc]
                 hours = int(timezone_str[1:3])  # type: ignore[misc]
@@ -172,7 +172,7 @@ class _BaseHealthCheckApi:
     synchronous and asynchronous implementations.
 
     For more information on Gotenberg's health check endpoint, see:
-    https://gotenberg.dev/docs/routes#health
+    https://gotenberg.dev/docs/system/health
     """
 
     HEALTH_ENDPOINT: Final[str] = "/health"
@@ -186,7 +186,7 @@ class SyncHealthCheckApi(_BaseHealthCheckApi, AbstractContextManager, SyncBaseAp
     on the Gotenberg service.
 
     For more information on Gotenberg's health check endpoint, see:
-    https://gotenberg.dev/docs/routes#health
+    https://gotenberg.dev/docs/system/health
     """
 
     def health(self) -> HealthStatus:
@@ -197,7 +197,7 @@ class SyncHealthCheckApi(_BaseHealthCheckApi, AbstractContextManager, SyncBaseAp
         and returns the parsed health status.
 
         For more details on the health check API, see:
-        https://gotenberg.dev/docs/routes#health
+        https://gotenberg.dev/docs/system/health
 
         Returns:
             HealthStatus: An object representing the current health status of the Gotenberg service.
@@ -238,7 +238,7 @@ class AsyncHealthCheckApi(_BaseHealthCheckApi, AbstractAsyncContextManager, Asyn
     on the Gotenberg service.
 
     For more information on Gotenberg's health check endpoint, see:
-    https://gotenberg.dev/docs/routes#health
+    https://gotenberg.dev/docs/system/health
     """
 
     async def health(self) -> HealthStatus:
@@ -249,7 +249,7 @@ class AsyncHealthCheckApi(_BaseHealthCheckApi, AbstractAsyncContextManager, Asyn
         and returns the parsed health status.
 
         For more details on the health check API, see:
-        https://gotenberg.dev/docs/routes#health
+        https://gotenberg.dev/docs/system/health
 
         Returns:
             HealthStatus: An object representing the current health status of the Gotenberg service.

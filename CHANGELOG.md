@@ -7,6 +7,60 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `PaperSize.A0`, `PaperSize.A1` and `PaperSize.A2`, which need Gotenberg 9.5.0 or newer
+- `PdfInfo.signed`, whether the PDF carries a digital signature, reported by Gotenberg 9.5.0 and newer
+
+### Changed
+
+- Tests run against Gotenberg 9.14.0 instead of 9.0.0
+- The `Select` docs describe open ranges and `!` exclusions in page selections (Gotenberg 9.2.0 and newer), and `DownloadFromUrl.filename` no longer says Gotenberg ignores it (it works from 9.2.0)
+
+## [2.0.0] - 2026-11-29
+
+Version 2 targets Gotenberg 9 only. Gotenberg 8 users stay on 1.x, 1.2.0 is the last v1 release. See the [migration guide](https://stumpylog.github.io/gotenberg-client/latest/migrating-to-v2/) for a table of every v1 method and its v2 replacement.
+
+### Added
+
+- Gotenberg 9 stages: the `gotenberg_client.stages` module has 26 typed stages (`Merge`, `Split`, `Select`, `Delete`, `Insert`, `Rotate`, `StampText`, `StampImage`, `StampPdf`, `SetMetadata`, `SetBookmarks`, `SetForm`, `FlattenForm`, `FlattenTransparency`, `ConvertColors`, `Redact`, `Autotag`, `Attach`, `Detach`, `Optimize`, `Encrypt`, `Decrypt`, `Remediate`, `Sign`, `Timestamp` and `Render`), added to a route with `add_stage()` and `add_stages()` in the order Gotenberg runs them. Any object with a `to_stage(files)` method is a stage, so you can write your own
+- `client.pdf.pipe()` runs stages on PDFs you already have. Inputs upload under exactly the names you give with `add_file(source, name=...)`, which sets the order Gotenberg uses for a merge
+- `add_file()` on the pipe and read routes raises `ValueError` for a name that is blank, contains `/` or `\`, or is `.` or `..`, because Gotenberg keeps only the base name of an upload and two such inputs would silently replace each other. `StageFiles.add()` rejects a `name` with `/` or `\` the same way
+- Six PDF read routes on `client.pdf`: `info()`, `validate()`, `metadata()`, `bookmarks()`, `attachments()` and `form()`. Each returns a typed dict keyed by the upload name of each PDF
+- A single `GotenbergResponse` type for every conversion and pipe route, with `single()`, `files()`, `is_zip`, `filename`, `to_file()`, `extract_to()` and the `remediation_residual` and `remediation_rolled_back` properties
+- `WrongResponseKindError`, raised when a response is read as the wrong kind, and `InvalidResponseError`, raised when a read route gets a body that is not the expected JSON, and by `files()` when a ZIP body is unreadable or holds two members with the same name
+- New Gotenberg 9 options: `paper_size()` with a `PaperSize` enum on Chromium and LibreOffice, `archives()` for ZIP uploads, `wait_for_window_status()`, `selector()`, `device_scale_factor()` and `fail_on_console_message_types()` on Chromium, and `native_pdfa()`, `native_pdfua()`, `native_tagged_pdf()` and `size()` on LibreOffice
+- `PdfUaFormat`, `StampFont`, `RenderFormat` and `FacturXLevel` enums in `gotenberg_client.options`
+- `DownloadFromUrl.filename`. The pinned Gotenberg 9.0.0 image ignores it
+- `SyncGotenbergClient.set_webhook_events_url()` and the async equivalent, for the Gotenberg 9 events URL
+- Python 3.15 support
+
+### Changed
+
+- Breaking: Gotenberg 9 is required. Chromium and LibreOffice options use the Gotenberg 9 names: `page_ranges()` is `native_pages()`, `generate_document_outline()` is `native_bookmarks()`, `generate_tagged_pdf()` is `native_tagged_pdf()`, `skip_network_almost_idle()` is `skip_network_almost_idle_event()`, `single_page_sheets()` is `single_page()`, and the LibreOffice image and watermark options gained the `native_` names, such as `native_quality()` and `native_watermark_font_size()`
+- Breaking: each Chromium option is one method named after its Gotenberg 9 form field, and a boolean field takes a keyword argument instead of a pair of methods: `render_wait()` is `wait_delay()`, `render_expression()` is `wait_for_expression()`, `media_type()` is `emulated_media_type()`, `headers()` is `extra_http_headers()`, `fail_on_status_codes()` is `fail_on_http_status_codes()`, `fail_on_resource_status_codes()` is `fail_on_resource_http_status_codes()`, `ignore_resource_status_domains()` is `ignore_resource_http_status_domains()`, `output_format()` is `format()`, `fail_on_console_exception()` is `fail_on_console_exceptions(fail=)`, `performance_mode()` is `skip_network_idle_event(skip=)`, `image_optimize()` is `optimize_for_speed(optimize=)`, and `prefer_css_page_size()` takes `prefer=`
+- Breaking: the client is the only context manager. Routes are plain builders and `run()` closes the files it opened, including when the request fails
+- Breaking: `emulated_media_features()` takes a mapping, such as `{"prefers-color-scheme": "dark"}`, instead of a list of dicts
+- Breaking: `PdfAFormat` is a `StrEnum` with eleven members, and `InitialView`, `MagnificationOption` and `PageLayout` are `StrEnum`s instead of `IntEnum`s
+- Breaking: `PdfMetadata` is the Gotenberg 9 typed dict, and `BookmarkEntry` moved to `gotenberg_client.stages`
+- Breaking: the LibreOffice route raises `ValueError` for `.epub` files, `native_pdfa()` accepts only `A1b`, `A2b`, `A3b` and `A4`, and `native_pdfua()` only `UA1`. Use the `Remediate` stage for other levels
+- Breaking: a webhook URL now requires an events URL. Setting one without the other raises `ValueError` before the request is sent, and the PDF read routes answer 400 to webhook headers
+- A route that sends stages always sends `multipart/form-data`, even with no uploaded file
+- `HttpStatusError` and `MaxRetriesExceededError` have a message: the status code and the body Gotenberg answered, such as `Gotenberg answered 400: Invalid form data: ...`, cut after 1000 characters. `MaxRetriesExceededError` also names the number of attempts in its message and its new `attempts` attribute
+- `run_with_retry()` no longer swallows errors. An error raised while building the request, such as a missing input file or a failing `to_stage`, propagates at once without a request or a wait. A transport error of the HTTP backend, such as a refused connection, is retried like a 5xx answer, and the last one propagates unchanged once the attempts run out. A `max_retry_count` below 1 raises `ValueError`
+
+### Removed
+
+- Breaking: Python 3.10 support, which reached end of life. Python 3.11 is the minimum and `typing-extensions` is no longer a dependency
+
+- Breaking: the PDF operation routes and the client properties for them (`merge`, `pdf_convert`, `metadata`, `split`, `flatten`, `optimize`, `watermark`, `stamp`, `rotate`, `encrypt`, `embed` and `bookmarks`), and the matching route options on the Chromium and LibreOffice routes, which are stages now. See the migration guide for each replacement
+- Breaking: `SingleFileResponse` and `ZipFileResponse`, replaced by `GotenbergResponse`
+- Breaking: the options Gotenberg 9 dropped: `optimize_images()` and `image_quality()`, the merge bookmark options, watermark and stamp anchors, relative sizing, page numbers and font choice, arbitrary metadata tags, `DownloadFromUrl.field` and `DownloadFromUrl.embedded`, `first_page_on_left()` and the Chromium form reset options
+- Breaking: the Chromium alias methods `background_graphics()`, `no_background_graphics()`, `hide_background()`, `show_background()`, `prefer_set_page_size()`, `fail_on_exceptions()`, `dont_fail_on_exceptions()`, `skip_network_idle()`, `use_network_idle()`, `clip_to_dimensions()`, `no_clip_to_dimensions()`, `image_optimize_for_speed()` and `image_optimize_for_quality()`. Use the single method for the field, such as `print_background(print_background=False)`
+- Breaking: `add_error_webhook_url()` and `set_error_webhook_http_method()`, since errors arrive as `webhook.error` events
+- Breaking: `PdfAFormat.to_form()`, which sent the Gotenberg 8 `pdfa` field. `native_pdfa()` and the `Remediate` stage send the value themselves
+- Breaking: `WatermarkStampOptions`, `WatermarkStampSource`, `RotateAngle`, `TrappedStatus`, `InvalidKeywordError` and `InvalidPdfRevisionError`
+
 ## [1.2.0] - 2026-11-05
 
 ### Added

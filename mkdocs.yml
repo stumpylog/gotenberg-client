@@ -7,16 +7,20 @@ nav:
   - "index.md"
   - "usage.md"
   - "routes.md"
+  - "migrating-to-v2.md"
   - API Reference:
       - "ref_clients.md"
       - "ref_modules.md"
       - "ref_routes.md"
       - "ref_options.md"
+      - "ref_stages.md"
       - "ref_responses.md"
       - "ref_errors.md"
   - "contributing.md"
   - "roadmap.md"
   - "changelog.md"
+hooks:
+  - docs_hooks.py
 markdown_extensions:
   - admonition
   - pymdownx.highlight:

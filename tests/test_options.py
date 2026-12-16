@@ -1,16 +1,22 @@
 # SPDX-FileCopyrightText: 2025-present Trenton H <rda0128ou@mozmail.com>
 #
 # SPDX-License-Identifier: MPL-2.0
+import enum
+
 import pytest
 
 from gotenberg_client.options import CookieJar
 from gotenberg_client.options import DownloadFromUrl
+from gotenberg_client.options import FacturXLevel
 from gotenberg_client.options import Measurement
 from gotenberg_client.options import MeasurementUnitType
 from gotenberg_client.options import PageMarginsType
 from gotenberg_client.options import PageOrientation
 from gotenberg_client.options import PageSize
 from gotenberg_client.options import PdfAFormat
+from gotenberg_client.options import PdfUaFormat
+from gotenberg_client.options import RenderFormat
+from gotenberg_client.options import StampFont
 
 
 class TestMeasurement:
@@ -200,36 +206,32 @@ class TestCookieJar:
 class TestDownloadFromUrl:
     def test_url_only(self) -> None:
         result = DownloadFromUrl(url="https://example.com/file.pdf").asdict()
-        assert result == {"url": "https://example.com/file.pdf", "embedded": False}
+        assert result == {"url": "https://example.com/file.pdf"}
 
-    def test_embedded_true(self) -> None:
-        result = DownloadFromUrl(url="https://example.com/file.pdf", embedded=True).asdict()
-        assert result["embedded"] is True
+    def test_embedded_is_gone(self) -> None:
+        with pytest.raises(TypeError):
+            DownloadFromUrl(url="https://example.com/file.pdf", embedded=True)  # type: ignore[call-arg]
+
+    def test_field_is_gone(self) -> None:
+        with pytest.raises(TypeError):
+            DownloadFromUrl(url="https://example.com/file.pdf", field="stamp")  # type: ignore[call-arg]
 
     def test_all_fields(self) -> None:
         headers = {"Authorization": "Bearer secret"}
         result = DownloadFromUrl(
-            url="https://example.com/stamp.pdf",
+            url="https://example.com/get?id=1",
             extra_http_headers=headers,
-            embedded=True,
-            field="stamp",
+            filename="stamp.pdf",
         ).asdict()
         assert result == {
-            "url": "https://example.com/stamp.pdf",
-            "embedded": True,
+            "url": "https://example.com/get?id=1",
             "extraHttpHeaders": headers,
-            "field": "stamp",
+            "filename": "stamp.pdf",
         }
 
-    @pytest.mark.parametrize("field_value", ["watermark", "stamp", "embedded", ""])
-    def test_field_included_when_not_none(self, field_value: str) -> None:
-        result = DownloadFromUrl(url="https://example.com/f.pdf", field=field_value).asdict()
-        assert "field" in result
-        assert result["field"] == field_value
-
-    def test_field_excluded_when_none(self) -> None:
-        result = DownloadFromUrl(url="https://example.com/f.pdf", field=None).asdict()
-        assert "field" not in result
+    def test_filename_excluded_when_none(self) -> None:
+        result = DownloadFromUrl(url="https://example.com/f.pdf").asdict()
+        assert "filename" not in result
 
     def test_extra_http_headers_excluded_when_none(self) -> None:
         result = DownloadFromUrl(url="https://example.com/f.pdf").asdict()
@@ -242,25 +244,13 @@ class TestDownloadFromUrl:
 
 
 class TestPdfAFormat:
-    @pytest.mark.parametrize(
-        ("fmt", "expected"),
-        [
-            (PdfAFormat.A1b, {"pdfa": "PDF/A-1b"}),
-            (PdfAFormat.A2b, {"pdfa": "PDF/A-2b"}),
-            (PdfAFormat.A3b, {"pdfa": "PDF/A-3b"}),
-        ],
-    )
-    def test_to_form(self, fmt: PdfAFormat, expected: dict[str, str]) -> None:
-        assert fmt.to_form() == expected
+    def test_no_v8_to_form(self) -> None:
+        # Gotenberg 9 has no `pdfa` field: native_pdfa() and Remediate send the value themselves
+        assert not hasattr(PdfAFormat, "to_form")
 
-    def test_a1a_returns_empty_dict(self) -> None:
-        with pytest.warns(DeprecationWarning, match="PDF/A-1a is deprecated"):
-            result = PdfAFormat.A1a.to_form()
-        assert result == {}
-
-    def test_a1a_emits_deprecation_warning_message(self) -> None:
-        with pytest.warns(DeprecationWarning, match="PDF/A-1a is deprecated"):
-            PdfAFormat.A1a.to_form()
+    def test_values_are_the_wire_names(self) -> None:
+        assert PdfAFormat.A1a == "PDF/A-1a"
+        assert len(PdfAFormat) == 11
 
 
 class TestPageOrientation:
@@ -273,3 +263,57 @@ class TestPageOrientation:
     )
     def test_to_form(self, orientation: PageOrientation, expected: dict[str, str]) -> None:
         assert orientation.to_form() == expected
+
+
+class TestV9Enums:
+    @pytest.mark.parametrize(
+        ("member", "wire"),
+        [
+            (PdfAFormat.A1a, "PDF/A-1a"),
+            (PdfAFormat.A1b, "PDF/A-1b"),
+            (PdfAFormat.A2a, "PDF/A-2a"),
+            (PdfAFormat.A2b, "PDF/A-2b"),
+            (PdfAFormat.A2u, "PDF/A-2u"),
+            (PdfAFormat.A3a, "PDF/A-3a"),
+            (PdfAFormat.A3b, "PDF/A-3b"),
+            (PdfAFormat.A3u, "PDF/A-3u"),
+            (PdfAFormat.A4, "PDF/A-4"),
+            (PdfAFormat.A4e, "PDF/A-4e"),
+            (PdfAFormat.A4f, "PDF/A-4f"),
+            (PdfUaFormat.UA1, "PDF/UA-1"),
+            (PdfUaFormat.UA2, "PDF/UA-2"),
+            (FacturXLevel.MINIMUM, "MINIMUM"),
+            (FacturXLevel.BASIC_WL, "BASIC WL"),
+            (FacturXLevel.BASIC, "BASIC"),
+            (FacturXLevel.EN_16931, "EN 16931"),
+            (FacturXLevel.EXTENDED, "EXTENDED"),
+            (FacturXLevel.XRECHNUNG, "XRECHNUNG"),
+            (RenderFormat.PNG, "png"),
+            (RenderFormat.JPEG, "jpeg"),
+        ],
+    )
+    def test_wire_values(self, member: enum.Enum, wire: str) -> None:
+        assert member.value == wire
+
+    def test_pdfa_has_eleven_levels(self) -> None:
+        assert len(PdfAFormat) == 11
+
+    def test_stamp_font_is_the_14_standard_fonts(self) -> None:
+        assert sorted(f.value for f in StampFont) == sorted(
+            [
+                "Helvetica",
+                "Helvetica-Bold",
+                "Helvetica-Oblique",
+                "Helvetica-BoldOblique",
+                "Times-Roman",
+                "Times-Bold",
+                "Times-Italic",
+                "Times-BoldItalic",
+                "Courier",
+                "Courier-Bold",
+                "Courier-Oblique",
+                "Courier-BoldOblique",
+                "Symbol",
+                "ZapfDingbats",
+            ],
+        )

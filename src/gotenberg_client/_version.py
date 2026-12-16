@@ -5,10 +5,10 @@ from contextlib import AbstractAsyncContextManager
 from contextlib import AbstractContextManager
 from types import TracebackType
 from typing import Final
+from typing import Self
 
 from gotenberg_client._base import AsyncBaseApi
 from gotenberg_client._base import SyncBaseApi
-from gotenberg_client._typing_compat import Self
 
 _VERSION_ENDPOINT: Final[str] = "/version"
 

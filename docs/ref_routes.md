@@ -74,84 +74,44 @@
     options:
       heading_level: 3
 
-## PDF/A & PDF/UA Convert
+## PDF
 
-::: gotenberg_client._pdfa_ua.routes.SyncConvertToArchiveFormatRoute
+::: gotenberg_client._pdf.routes.SyncPipeRoute
     handler: python
     options:
       heading_level: 3
 
-::: gotenberg_client._pdfa_ua.routes.AsyncConvertToArchiveFormatRoute
+::: gotenberg_client._pdf.routes.AsyncPipeRoute
     handler: python
     options:
       heading_level: 3
 
-## PDF Metadata
-
-::: gotenberg_client._pdfmetadata.routes.SyncReadPdfMetadataRoute
+::: gotenberg_client._pdf.routes.SyncReadRoute
     handler: python
     options:
       heading_level: 3
 
-::: gotenberg_client._pdfmetadata.routes.AsyncReadPdfMetadataRoute
+::: gotenberg_client._pdf.routes.AsyncReadRoute
     handler: python
     options:
       heading_level: 3
 
-::: gotenberg_client._pdfmetadata.routes.SyncWritePdfMetadataRoute
+::: gotenberg_client._pdf.routes.SyncValidateRoute
     handler: python
     options:
       heading_level: 3
 
-::: gotenberg_client._pdfmetadata.routes.AsyncWritePdfMetadataRoute
+::: gotenberg_client._pdf.routes.AsyncValidateRoute
     handler: python
     options:
       heading_level: 3
 
-## Merge PDFs
-
-::: gotenberg_client._merge.routes.SyncMergePdfsRoute
+::: gotenberg_client._pdf.routes.SyncFormRoute
     handler: python
     options:
       heading_level: 3
 
-::: gotenberg_client._merge.routes.AsyncMergePdfsRoute
-    handler: python
-    options:
-      heading_level: 3
-
-## Split PDFs
-
-::: gotenberg_client._others.routes.SyncSplitRoute
-    handler: python
-    options:
-      heading_level: 3
-
-::: gotenberg_client._others.routes.AsyncSplitRoute
-    handler: python
-    options:
-      heading_level: 3
-
-## Flatten PDFs
-
-::: gotenberg_client._others.routes.SyncFlattenRoute
-    handler: python
-    options:
-      heading_level: 3
-
-::: gotenberg_client._others.routes.AsyncFlattenRoute
-    handler: python
-    options:
-      heading_level: 3
-
-## Optimize PDFs
-
-::: gotenberg_client._others.routes.SyncOptimizeRoute
-    handler: python
-    options:
-      heading_level: 3
-
-::: gotenberg_client._others.routes.AsyncOptimizeRoute
+::: gotenberg_client._pdf.routes.AsyncFormRoute
     handler: python
     options:
       heading_level: 3

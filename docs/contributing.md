@@ -32,30 +32,33 @@ If you've identified a bug:
 ## Development Setup
 
 1. Fork and clone the repository
-1. Install [`uv`](https://astral.sh/uv/) for independent tool installations
+1. Install [`uv`](https://astral.sh/uv/), which installs the tools and the project environments
     ```bash
-    curl -LsSf https://astral.sh/uv/install.sh | sh  # Install uv
+    curl -LsSf https://astral.sh/uv/install.sh | sh
     ```
-1. Install [`hatch`](https://github.com/pypa/hatch) and
-   [`pre-commit`](https://github.com/pre-commit/pre-commit) or [`prek`](https://github.com/j178/prek)
+1. Install [`hatch`](https://github.com/pypa/hatch), which manages every environment the project uses
     ```bash
-    uv tool install hatch pre-commit
+    uv tool install hatch
     ```
-1. Set up pre-commit hooks:
+1. Install the Git hooks. They run with [`prek`](https://github.com/j178/prek), which hatch installs into its own environment
     ```bash
-    prek install
+    hatch run prek:install
     ```
 
 ## Code Style
 
-We use [`hatch`](https://github.com/pypa/hatch) for project management, testing, and
-formatting:
+Everything runs through [`hatch`](https://github.com/pypa/hatch):
 
 - Run tests: `hatch test`
+- Run tests without the Docker stack: `hatch test -m "not live"`
 - Format & lint code: `hatch fmt`
 - Check formatting: `hatch fmt --check`
 - Check typing: `hatch run typing:run`
-- Build documentation: `hatch run docs:build`
+- Run every Git hook on all files: `hatch run prek:check`
+- Update the hook versions: `hatch run prek:update`
+- Build documentation: `hatch run docs:build`, or preview it with `hatch run docs:serve`
+
+The live tests start Gotenberg and an nginx web server with Docker, so they need Docker running locally.
 
 Please ensure all tests pass and code is properly formatted before submitting changes.
 The code must pass the CI to be merged.
