@@ -15,7 +15,7 @@ jobs:
   test-edge:
     name: Test Gotenberg :edge
     runs-on: ubuntu-latest
-    # Gotenberg v9 is :edge and needs a v2 of this client, so failures are expected until then
+    # Tracks future Gotenberg 9.x :edge builds. A failure here is an early warning, not a blocker
     continue-on-error: true
     permissions:
       contents: read

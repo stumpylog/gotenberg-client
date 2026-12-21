@@ -25,7 +25,7 @@ class SyncChromiumApi(SyncBaseApi):
 
     Provides methods to create specific route objects for different conversion and screenshot types.
 
-    https://gotenberg.dev/docs/routes#convert-with-chromium
+    https://gotenberg.dev/docs/getting-started/routes#chromium
     """
 
     def html_to_pdf(self) -> SyncHtmlToPdfRoute:
@@ -95,7 +95,7 @@ class AsyncChromiumApi(AsyncBaseApi):
 
     Provides methods to create specific route objects for different conversion and screenshot types.
 
-    https://gotenberg.dev/docs/routes#convert-with-chromium
+    https://gotenberg.dev/docs/getting-started/routes#chromium
     """
 
     def html_to_pdf(self) -> AsyncHtmlToPdfRoute:

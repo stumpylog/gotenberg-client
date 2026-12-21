@@ -66,9 +66,13 @@ class TestInMemoryRetry:
         pytest.importorskip(backend)
         host, bodies = flaky_server
 
-        with SyncGotenbergClient(host=host, backend=backend) as client, client.libre_office.to_pdf() as route:
-            resp = route.convert_in_memory_file(BytesIO(PAYLOAD), name="a.docx").run_with_retry(
-                initial_retry_wait=0.01,
+        with SyncGotenbergClient(host=host, backend=backend) as client:
+            resp = (
+                client.libre_office.to_pdf()
+                .convert_in_memory_file(BytesIO(PAYLOAD), name="a.docx")
+                .run_with_retry(
+                    initial_retry_wait=0.01,
+                )
             )
 
         assert resp.status_code == HTTPStatus.OK

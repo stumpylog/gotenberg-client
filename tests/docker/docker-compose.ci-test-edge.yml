@@ -13,7 +13,7 @@ services:
     command:
       - "gotenberg"
       - "--log-level=info"
-      - "--log-format=text"
+      - "--log-std-format=text"
       - "--chromium-allow-list=^file:///tmp/.*"
       - "--chromium-allow-list=^http://nginx-webserver"
   nginx-webserver-edge:

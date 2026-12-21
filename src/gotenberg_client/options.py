@@ -3,12 +3,11 @@
 # SPDX-License-Identifier: MPL-2.0
 import dataclasses
 import enum
-import json
+from enum import StrEnum
 from typing import Final
 from typing import Literal
 from typing import TypedDict
 
-from gotenberg_client._typing_compat import StrEnum
 from gotenberg_client._utils import bool_to_form
 from gotenberg_client._utils import optional_to_form
 
@@ -33,7 +32,7 @@ class CookieJar:
     """
     A cookie to send with Chromium requests.
 
-    See https://gotenberg.dev/docs/routes#cookies-chromium
+    See https://gotenberg.dev/docs/chromium/convert-url#log-in
 
     Attributes:
         name (str): The cookie name.
@@ -119,62 +118,118 @@ class Measurement:
         if self.unit == MeasurementUnitType.Undefined:
             return optional_to_form(self.value, name)
         else:
-            # Fail to see how mypy thinks this is "Any"
-            return optional_to_form(f"{self.value}{self.unit.value}", name)  # type: ignore[misc]
+            return optional_to_form(f"{self.value}{self.unit.value}", name)
 
 
 @enum.unique
-class PdfAFormat(enum.Enum):
+class PdfAFormat(StrEnum):
     """
-    Represents different PDF/A archival formats supported by Gotenberg.
+    Represents the PDF/A archival formats supported by Gotenberg 9.
+
+    The value of each member is the name Gotenberg expects on the wire. The `Remediate` stage accepts all
+    eleven levels. The LibreOffice `native_pdfa` route option accepts only A1b, A2b, A3b and A4 and raises
+    `ValueError` for the rest.
 
     Documentation:
-      - https://gotenberg.dev/docs/routes#pdfa-chromium
-      - https://gotenberg.dev/docs/routes#pdfa-libreoffice
-      - https://gotenberg.dev/docs/routes#convert-into-pdfa--pdfua-route
-      - https://gotenberg.dev/docs/routes#merge-pdfs-route
+      - https://gotenberg.dev/docs/pdf/remediate
 
     Attributes:
-        A1a: PDF/A-1a (deprecated).
+        A1a: PDF/A-1a.
         A1b: PDF/A-1b.
+        A2a: PDF/A-2a.
         A2b: PDF/A-2b.
+        A2u: PDF/A-2u.
+        A3a: PDF/A-3a.
         A3b: PDF/A-3b.
+        A3u: PDF/A-3u.
+        A4: PDF/A-4.
+        A4e: PDF/A-4e.
+        A4f: PDF/A-4f.
     """
 
-    A1a = enum.auto()
-    A1b = enum.auto()
-    A2b = enum.auto()
-    A3b = enum.auto()
+    A1a = "PDF/A-1a"
+    A1b = "PDF/A-1b"
+    A2a = "PDF/A-2a"
+    A2b = "PDF/A-2b"
+    A2u = "PDF/A-2u"
+    A3a = "PDF/A-3a"
+    A3b = "PDF/A-3b"
+    A3u = "PDF/A-3u"
+    A4 = "PDF/A-4"
+    A4e = "PDF/A-4e"
+    A4f = "PDF/A-4f"
 
-    def to_form(self) -> dict[str, str]:
-        """
-        Converts this PdfAFormat enum value to a dictionary suitable for form data.
 
-        Returns:
-            A dictionary containing a single key-value pair with the key "pdfa" and the corresponding format name
-            as the value.
-            If the format is not supported (e.g., A1a), raises an Exception.
-        """
+@enum.unique
+class PdfUaFormat(StrEnum):
+    """
+    The PDF/UA accessibility profiles Gotenberg 9 can remediate to.
 
-        format_mapping: Final[dict[PdfAFormat, str]] = {
-            PdfAFormat.A1a: "PDF/A-1a",  # Include deprecated format with warning
-            PdfAFormat.A1b: "PDF/A-1b",
-            PdfAFormat.A2b: "PDF/A-2b",
-            PdfAFormat.A3b: "PDF/A-3b",
-        }
+    Documentation:
+      - https://gotenberg.dev/docs/pdf/remediate
 
-        format_name = format_mapping[self]
-        # Warn about deprecated format usage (ideally move outside this method)
-        if self is PdfAFormat.A1a:
-            import warnings  # noqa: PLC0415
+    Attributes:
+        UA1: PDF/UA-1.
+        UA2: PDF/UA-2.
+    """
 
-            warnings.warn(
-                "PDF Format PDF/A-1a is deprecated",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            return {}
-        return {"pdfa": format_name}
+    UA1 = "PDF/UA-1"
+    UA2 = "PDF/UA-2"
+
+
+@enum.unique
+class FacturXLevel(StrEnum):
+    """
+    The Factur-X conformance levels, used when the `remediate` stage embeds an invoice XML.
+
+    Documentation:
+      - https://gotenberg.dev/docs/pdf/remediate
+    """
+
+    MINIMUM = "MINIMUM"
+    BASIC_WL = "BASIC WL"
+    BASIC = "BASIC"
+    EN_16931 = "EN 16931"
+    EXTENDED = "EXTENDED"
+    XRECHNUNG = "XRECHNUNG"
+
+
+@enum.unique
+class StampFont(StrEnum):
+    """
+    The 14 standard PDF fonts the `stamp-text` stage can draw with.
+
+    Documentation:
+      - https://gotenberg.dev/docs/pdf/stamp-text
+    """
+
+    HELVETICA = "Helvetica"
+    HELVETICA_BOLD = "Helvetica-Bold"
+    HELVETICA_OBLIQUE = "Helvetica-Oblique"
+    HELVETICA_BOLD_OBLIQUE = "Helvetica-BoldOblique"
+    TIMES_ROMAN = "Times-Roman"
+    TIMES_BOLD = "Times-Bold"
+    TIMES_ITALIC = "Times-Italic"
+    TIMES_BOLD_ITALIC = "Times-BoldItalic"
+    COURIER = "Courier"
+    COURIER_BOLD = "Courier-Bold"
+    COURIER_OBLIQUE = "Courier-Oblique"
+    COURIER_BOLD_OBLIQUE = "Courier-BoldOblique"
+    SYMBOL = "Symbol"
+    ZAPF_DINGBATS = "ZapfDingbats"
+
+
+@enum.unique
+class RenderFormat(StrEnum):
+    """
+    The image formats the `render` stage can draw pages as.
+
+    Documentation:
+      - https://gotenberg.dev/docs/pdf/render
+    """
+
+    PNG = "png"
+    JPEG = "jpeg"
 
 
 @enum.unique
@@ -205,6 +260,31 @@ class PageOrientation(enum.Enum):
         }
 
         return orientation_mapping[self]
+
+
+@enum.unique
+class PaperSize(StrEnum):
+    """
+    A named paper size for the Gotenberg 9 `paperSize` form field.
+
+    Chromium prints on Letter when no size is given. `paperWidth` and `paperHeight` (see `PageSize`)
+    override one side of the named size. `A0`, `A1` and `A2` need Gotenberg 9.5.0 or newer.
+    """
+
+    A0 = "A0"
+    A1 = "A1"
+    A2 = "A2"
+    A3 = "A3"
+    A4 = "A4"
+    A5 = "A5"
+    B4 = "B4"
+    B5 = "B5"
+    Letter = "Letter"
+    Legal = "Legal"
+    Tabloid = "Tabloid"
+
+    def to_form(self) -> dict[str, str]:
+        return {"paperSize": self.value}
 
 
 @dataclasses.dataclass(slots=True)
@@ -272,190 +352,105 @@ class PageMarginsType:
 
 
 @enum.unique
-class TrappedStatus(StrEnum):
+class InitialView(StrEnum):
     """
-    Valid values for the PDF ``Trapped`` metadata key.
+    Controls which side panel the PDF viewer opens on initial display.
 
-    Attributes:
-        TRUE: Trapping has been applied to the document.
-        FALSE: Trapping has not been applied.
-        UNKNOWN: Trapping status is unknown.
-    """
-
-    TRUE = "True"
-    FALSE = "False"
-    UNKNOWN = "Unknown"
-
-
-@enum.unique
-class WatermarkStampSource(str, enum.Enum):
-    """
-    Source type for watermark or stamp content.
-
-    Attributes:
-        Text: Watermark/stamp content is plain text.
-        Image: Watermark/stamp content is an image file.
-        Pdf: Watermark/stamp content is a PDF file.
-    """
-
-    Text = "text"
-    Image = "image"
-    Pdf = "pdf"
-
-
-@enum.unique
-class RotateAngle(str, enum.Enum):
-    """
-    Valid rotation angles in degrees.
-
-    Attributes:
-        Clockwise90: Rotate 90 degrees clockwise.
-        Clockwise180: Rotate 180 degrees.
-        Clockwise270: Rotate 270 degrees clockwise (90 degrees counter-clockwise).
-    """
-
-    Clockwise90 = "90"
-    Clockwise180 = "180"
-    Clockwise270 = "270"
-
-
-@dataclasses.dataclass(slots=True)
-class WatermarkStampOptions:
-    """
-    Advanced options for watermark/stamp rendering.
-    Field names and semantics depend on the configured PDF engine (pdfcpu by default).
-    See https://gotenberg.dev/docs/manipulate-pdfs/watermark-pdfs for details.
-
-    Attributes:
-        font (str | None): Font name for text watermarks/stamps.
-        points (int | None): Font size in points.
-        color (str | None): Font color as a hex string (e.g. ``"#FF0000"``).
-        rotation (int | None): Rotation angle in degrees.
-        opacity (float | None): Opacity between 0.0 (transparent) and 1.0 (opaque).
-        scale (float | None): Scale factor relative to the page size.
-    """
-
-    font: str | None = None
-    points: int | None = None
-    color: str | None = None
-    rotation: int | None = None
-    opacity: float | None = None
-    scale: float | None = None
-
-    def to_json(self) -> str:
-        data: dict[str, str | int | float] = {}
-        if self.font is not None:
-            data["font"] = self.font
-        if self.points is not None:
-            data["points"] = self.points
-        if self.color is not None:
-            data["color"] = self.color
-        if self.rotation is not None:
-            data["rotation"] = self.rotation
-        if self.opacity is not None:
-            data["opacity"] = self.opacity
-        if self.scale is not None:
-            data["scale"] = self.scale
-        return json.dumps(data)
-
-
-@enum.unique
-class InitialView(enum.IntEnum):
-    """
-    Controls which panel is open in the PDF viewer on initial display.
-
-    Used with the LibreOffice route's `initial_view()` method.
-
-    Attributes:
-        NONE: No panel open (default).
-        OUTLINE: Show document outline/bookmarks panel.
-        THUMBNAILS: Show page thumbnails panel.
-    """
-
-    NONE = 0
-    OUTLINE = 1
-    THUMBNAILS = 2
-
-
-@enum.unique
-class MagnificationOption(enum.IntEnum):
-    """
-    Controls the initial magnification/zoom level used by the PDF viewer.
-
-    Used with the LibreOffice route's `magnification()` method.
+    Used with the LibreOffice route's `initial_view()` method. The value of each member is the
+    string Gotenberg 9 expects on the wire.
 
     Attributes:
         DEFAULT: Use the viewer default.
-        FIT_PAGE: Fit the entire page in the window.
-        FIT_WIDTH: Fit the page width in the window.
-        FIT_HEIGHT: Fit the page height in the window.
-        FIT_BOX: Fit the bounding box of the page in the window.
+        OUTLINE: Show the document outline/bookmarks panel.
+        THUMBNAILS: Show the page thumbnails panel.
     """
 
-    DEFAULT = 0
-    FIT_PAGE = 1
-    FIT_WIDTH = 2
-    FIT_HEIGHT = 3
-    FIT_BOX = 4
+    DEFAULT = "default"
+    OUTLINE = "outline"
+    THUMBNAILS = "thumbnails"
 
 
 @enum.unique
-class PageLayout(enum.IntEnum):
+class MagnificationOption(StrEnum):
     """
-    Controls the page layout mode used by the PDF viewer on initial display.
+    Controls how the PDF viewer fits the page on initial display.
 
-    Used with the LibreOffice route's `page_layout()` method.
+    Used with the LibreOffice route's `magnification()` method. The value of each member is the
+    string Gotenberg 9 expects on the wire.
+
+    Attributes:
+        DEFAULT: Use the viewer default.
+        FIT_WINDOW: Fit the entire page in the window.
+        FIT_WIDTH: Fit the page width in the window.
+        FIT_VISIBLE: Fit the visible content of the page in the window.
+        ZOOM: Use the percent set with the route's `zoom()` method.
+    """
+
+    DEFAULT = "default"
+    FIT_WINDOW = "fitWindow"
+    FIT_WIDTH = "fitWidth"
+    FIT_VISIBLE = "fitVisible"
+    ZOOM = "zoom"
+
+
+@enum.unique
+class PageLayout(StrEnum):
+    """
+    Controls how the PDF viewer lays the pages out on initial display.
+
+    Used with the LibreOffice route's `page_layout()` method. The value of each member is the
+    string Gotenberg 9 expects on the wire.
 
     Attributes:
         DEFAULT: Use the viewer default.
         SINGLE_PAGE: Display one page at a time.
-        CONTINUOUS: Display pages in a continuous vertical column.
-        TWO_COLUMNS: Display two pages side by side.
+        ONE_COLUMN: Display pages in a continuous vertical column.
+        TWO_COLUMN_RIGHT: Display two pages side by side, the first page on the right. LibreOffice
+            cannot put it on the left.
     """
 
-    DEFAULT = 0
-    SINGLE_PAGE = 1
-    CONTINUOUS = 2
-    TWO_COLUMNS = 3
+    DEFAULT = "default"
+    SINGLE_PAGE = "singlePage"
+    ONE_COLUMN = "oneColumn"
+    TWO_COLUMN_RIGHT = "twoColumnRight"
 
 
 class _DownloadFromUrlDictRequired(TypedDict):
     url: str
-    embedded: bool
 
 
 class DownloadFromUrlDict(_DownloadFromUrlDictRequired, total=False):
     """TypedDict for the return value of :meth:`DownloadFromUrl.asdict`."""
 
     extraHttpHeaders: dict[str, str]
-    field: str
+    filename: str
 
 
 @dataclasses.dataclass(slots=True)
 class DownloadFromUrl:
     """
     Instructs Gotenberg to fetch a file from a URL instead of a direct upload.
-    See https://gotenberg.dev/docs/webhook-download for details.
+    See https://gotenberg.dev/docs/getting-started/requests for details.
+
+    Gotenberg names each downloaded file by ``filename``, else by the ``Content-Disposition`` header of the
+    response, else by the end of the URL path when it has an extension. Nothing naming the file answers 400.
 
     Attributes:
-        url (str): URL of the file. The remote server must return a ``Content-Disposition``
-            header with a ``filename`` parameter.
+        url (str): Absolute ``http`` or ``https`` URL of the file.
         extra_http_headers (dict[str, str] | None): Extra HTTP headers to send when fetching
             this URL.
-        embedded (bool): Whether to embed the file (legacy; prefer ``field``).
-        field (str | None): Routes the downloaded file to a specific form field: ``"embedded"``,
-            ``"watermark"``, or ``"stamp"``. Takes precedence over ``embedded`` when set.
+        filename (str | None): The name to give the downloaded file, for a server that sends no
+            ``Content-Disposition`` header. Needs Gotenberg 9.2.0 or newer; older 9.x images ignore it.
     """
 
     url: str
     extra_http_headers: dict[str, str] | None = None
-    embedded: bool = False
-    field: str | None = None
+    filename: str | None = None
 
     def asdict(self) -> DownloadFromUrlDict:
-        data: DownloadFromUrlDict = {"url": self.url, "embedded": self.embedded}
+        data: DownloadFromUrlDict = {"url": self.url}
         if self.extra_http_headers:
             data["extraHttpHeaders"] = self.extra_http_headers
-        if self.field is not None:
-            data["field"] = self.field
+        if self.filename is not None:
+            data["filename"] = self.filename
         return data

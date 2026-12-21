@@ -3,9 +3,11 @@
 # SPDX-License-Identifier: MPL-2.0
 import json
 from http import HTTPStatus
+from io import BytesIO
 from typing import Literal
 
 import pytest
+from pypdf import PdfReader
 from pytest_httpx import HTTPXMock
 
 from gotenberg_client import GotenbergClient
@@ -13,6 +15,7 @@ from gotenberg_client import NegativeWaitDurationError
 from gotenberg_client._chromium.routes import AsyncUrlToPdfRoute
 from gotenberg_client._chromium.routes import SyncUrlToPdfRoute
 from gotenberg_client.options import CookieJar
+from gotenberg_client.stages import SetMetadata
 from tests.utils import verify_basic_response_values_pdf
 from tests.utils import verify_stream_contains
 
@@ -32,6 +35,39 @@ class TestConvertChromiumUrl:
         verify_basic_response_values_pdf(
             await async_url_to_pdf_route.url(webserver_docker_internal_url).run_with_retry(),
         )
+
+    def test_stage_only_request_sync(
+        self,
+        sync_url_to_pdf_route: SyncUrlToPdfRoute,
+        webserver_docker_internal_url: str,
+    ):
+        # No file is uploaded, so the request only works when it is still sent as multipart
+        response = (
+            sync_url_to_pdf_route.url(webserver_docker_internal_url)
+            .add_stage(SetMetadata(title="Stage Only Title"))
+            .run_with_retry()
+        )
+
+        verify_basic_response_values_pdf(response)
+        with PdfReader(BytesIO(response.content)) as reader:
+            assert reader.metadata is not None
+            assert reader.metadata.title == "Stage Only Title"
+
+    async def test_stage_only_request_async(
+        self,
+        async_url_to_pdf_route: AsyncUrlToPdfRoute,
+        webserver_docker_internal_url: str,
+    ):
+        response = await (
+            async_url_to_pdf_route.url(webserver_docker_internal_url)
+            .add_stage(SetMetadata(title="Stage Only Title"))
+            .run_with_retry()
+        )
+
+        verify_basic_response_values_pdf(response)
+        with PdfReader(BytesIO(response.content)) as reader:
+            assert reader.metadata is not None
+            assert reader.metadata.title == "Stage Only Title"
 
     async def test_basic_convert_cookies(
         self,
@@ -61,106 +97,10 @@ class TestConvertChromiumUrlMocked:
     ):
         httpx_mock.add_response(method="POST")
 
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            _ = route.url(webserver_docker_internal_url).media_type(emulation).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        _ = route.url(webserver_docker_internal_url).emulated_media_type(emulation).run()
 
         verify_stream_contains(httpx_mock.get_request(), "emulatedMediaType", emulation)
-
-    @pytest.mark.parametrize(
-        ("method"),
-        ["prefer_css_page_size", "prefer_set_page_size"],
-    )
-    def test_convert_css_or_not_size(
-        self,
-        mock_sync_client: GotenbergClient,
-        webserver_docker_internal_url: str,
-        httpx_mock: HTTPXMock,
-        method: str,
-    ):
-        httpx_mock.add_response(method="POST")
-
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url)
-            getattr(route, method)()
-            _ = route.run()
-
-        verify_stream_contains(
-            httpx_mock.get_request(),
-            "preferCssPageSize",
-            "true" if method == "prefer_css_page_size" else "false",
-        )
-
-    @pytest.mark.parametrize(
-        ("method"),
-        ["background_graphics", "no_background_graphics"],
-    )
-    def test_convert_background_graphics_or_not(
-        self,
-        mock_sync_client: GotenbergClient,
-        webserver_docker_internal_url: str,
-        httpx_mock: HTTPXMock,
-        method: str,
-    ):
-        httpx_mock.add_response(method="POST")
-
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url)
-            getattr(route, method)()
-            _ = route.run()
-
-        verify_stream_contains(
-            httpx_mock.get_request(),
-            "printBackground",
-            "true" if method == "background_graphics" else "false",
-        )
-
-    @pytest.mark.parametrize(
-        ("method"),
-        ["hide_background", "show_background"],
-    )
-    def test_convert_hide_background_or_not(
-        self,
-        mock_sync_client: GotenbergClient,
-        webserver_docker_internal_url: str,
-        httpx_mock: HTTPXMock,
-        method: str,
-    ):
-        httpx_mock.add_response(method="POST")
-
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url)
-            getattr(route, method)()
-            _ = route.run()
-
-        verify_stream_contains(
-            httpx_mock.get_request(),
-            "omitBackground",
-            "true" if method == "hide_background" else "false",
-        )
-
-    @pytest.mark.parametrize(
-        ("method"),
-        ["fail_on_exceptions", "dont_fail_on_exceptions"],
-    )
-    def test_convert_fail_exceptions(
-        self,
-        mock_sync_client: GotenbergClient,
-        webserver_docker_internal_url: str,
-        httpx_mock: HTTPXMock,
-        method: str,
-    ):
-        httpx_mock.add_response(method="POST")
-
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url)
-            getattr(route, method)()
-            _ = route.run()
-
-        verify_stream_contains(
-            httpx_mock.get_request(),
-            "failOnConsoleExceptions",
-            "true" if method == "fail_on_exceptions" else "false",
-        )
 
     def test_convert_scale(
         self,
@@ -170,8 +110,8 @@ class TestConvertChromiumUrlMocked:
     ):
         httpx_mock.add_response(method="POST")
 
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            _ = route.url(webserver_docker_internal_url).scale(1.5).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        _ = route.url(webserver_docker_internal_url).scale(1.5).run()
 
         verify_stream_contains(
             httpx_mock.get_request(),
@@ -179,7 +119,7 @@ class TestConvertChromiumUrlMocked:
             "1.5",
         )
 
-    def test_convert_page_ranges(
+    def test_convert_native_pages(
         self,
         mock_sync_client: GotenbergClient,
         webserver_docker_internal_url: str,
@@ -187,12 +127,12 @@ class TestConvertChromiumUrlMocked:
     ):
         httpx_mock.add_response(method="POST")
 
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            _ = route.url(webserver_docker_internal_url).page_ranges("1-5").run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        _ = route.url(webserver_docker_internal_url).native_pages("1-5").run()
 
         verify_stream_contains(
             httpx_mock.get_request(),
-            "nativePageRanges",
+            "nativePages",
             "1-5",
         )
 
@@ -204,8 +144,8 @@ class TestConvertChromiumUrlMocked:
     ):
         httpx_mock.add_response(method="POST")
 
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            _ = route.url(webserver_docker_internal_url).render_wait(500).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        _ = route.url(webserver_docker_internal_url).wait_delay(500).run()
 
         verify_stream_contains(
             httpx_mock.get_request(),
@@ -220,8 +160,9 @@ class TestConvertChromiumUrlMocked:
     ):
         # The negative duration is rejected client-side before any request is sent,
         # so no server (and no httpx_mock) is required.
-        with pytest.raises(NegativeWaitDurationError), mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).render_wait(-1).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        with pytest.raises(NegativeWaitDurationError):
+            route.url(webserver_docker_internal_url).wait_delay(-1).run()
 
     def test_convert_url_render_expression(
         self,
@@ -231,8 +172,8 @@ class TestConvertChromiumUrlMocked:
     ):
         httpx_mock.add_response(method="POST")
 
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            _ = route.url(webserver_docker_internal_url).render_expression("wait while false;").run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        _ = route.url(webserver_docker_internal_url).wait_for_expression("wait while false;").run()
 
         verify_stream_contains(
             httpx_mock.get_request(),
@@ -248,8 +189,8 @@ class TestConvertChromiumUrlMocked:
     ):
         httpx_mock.add_response(method="POST")
 
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            _ = route.url(webserver_docker_internal_url).user_agent("Firefox").run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        _ = route.url(webserver_docker_internal_url).user_agent("Firefox").run()
 
         verify_stream_contains(
             httpx_mock.get_request(),
@@ -267,24 +208,13 @@ class TestConvertChromiumUrlMocked:
 
         headers = {"X-Auth-Token": "Secure"}
 
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            _ = route.url(webserver_docker_internal_url).headers(headers).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        _ = route.url(webserver_docker_internal_url).extra_http_headers(headers).run()
         verify_stream_contains(
             httpx_mock.get_request(),
             "extraHttpHeaders",
             json.dumps(headers),
         )
-
-    def test_convert_url_flatten(
-        self,
-        mock_sync_client: GotenbergClient,
-        webserver_docker_internal_url: str,
-        httpx_mock: HTTPXMock,
-    ):
-        httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).flatten(flatten=True).run()
-        verify_stream_contains(httpx_mock.get_request(), "flatten", "true")
 
     def test_wait_for_selector(
         self,
@@ -293,8 +223,8 @@ class TestConvertChromiumUrlMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).wait_for_selector("#main-content").run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).wait_for_selector("#main-content").run()
         verify_stream_contains(httpx_mock.get_request(), "waitForSelector", "#main-content")
 
     def test_emulated_media_features(
@@ -304,9 +234,9 @@ class TestConvertChromiumUrlMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        features = [{"name": "prefers-color-scheme", "value": "dark"}]
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).emulated_media_features(features).run()
+        features = {"prefers-color-scheme": "dark"}
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).emulated_media_features(features).run()
         verify_stream_contains(httpx_mock.get_request(), "emulatedMediaFeatures", "prefers-color-scheme")
 
     def test_fail_on_resource_http_status_codes(
@@ -316,8 +246,8 @@ class TestConvertChromiumUrlMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).fail_on_resource_status_codes([HTTPStatus.NOT_FOUND]).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).fail_on_resource_http_status_codes([HTTPStatus.NOT_FOUND]).run()
         verify_stream_contains(httpx_mock.get_request(), "failOnResourceHttpStatusCodes", "404")
 
     def test_ignore_resource_http_status_domains(
@@ -327,31 +257,9 @@ class TestConvertChromiumUrlMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).ignore_resource_status_domains(["cdn.example.com"]).run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).ignore_resource_http_status_domains(["cdn.example.com"]).run()
         verify_stream_contains(httpx_mock.get_request(), "ignoreResourceHttpStatusDomains", "cdn.example.com")
-
-    def test_skip_network_almost_idle_event(
-        self,
-        mock_sync_client: GotenbergClient,
-        webserver_docker_internal_url: str,
-        httpx_mock: HTTPXMock,
-    ):
-        httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).skip_network_almost_idle(skip=True).run()
-        verify_stream_contains(httpx_mock.get_request(), "skipNetworkAlmostIdleEvent", "true")
-
-    def test_generate_tagged_pdf(
-        self,
-        mock_sync_client: GotenbergClient,
-        webserver_docker_internal_url: str,
-        httpx_mock: HTTPXMock,
-    ):
-        httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).generate_tagged_pdf(generate=True).run()
-        verify_stream_contains(httpx_mock.get_request(), "generateTaggedPdf", "true")
 
     def test_string_header(
         self,
@@ -360,8 +268,8 @@ class TestConvertChromiumUrlMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).string_header("<html><body>Header</body></html>").run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).string_header("<html><body>Header</body></html>").run()
         request = httpx_mock.get_request()
         boundary = request.headers["Content-Type"].split("boundary=")[1]
         parts = request.content.split(f"--{boundary}".encode())
@@ -374,8 +282,8 @@ class TestConvertChromiumUrlMocked:
         httpx_mock: HTTPXMock,
     ):
         httpx_mock.add_response(method="POST")
-        with mock_sync_client.chromium.url_to_pdf() as route:
-            route.url(webserver_docker_internal_url).string_footer("<html><body>Footer</body></html>").run()
+        route = mock_sync_client.chromium.url_to_pdf()
+        route.url(webserver_docker_internal_url).string_footer("<html><body>Footer</body></html>").run()
         request = httpx_mock.get_request()
         boundary = request.headers["Content-Type"].split("boundary=")[1]
         parts = request.content.split(f"--{boundary}".encode())

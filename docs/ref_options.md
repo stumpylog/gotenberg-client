@@ -12,6 +12,9 @@
 ::: gotenberg_client.options.PageSize
     handler: python
 
+::: gotenberg_client.options.PaperSize
+    handler: python
+
 ::: gotenberg_client.options.MeasurementUnitType
     handler: python
 
@@ -19,18 +22,6 @@
     handler: python
 
 ::: gotenberg_client.options.PdfAFormat
-    handler: python
-
-::: gotenberg_client.options.TrappedStatus
-    handler: python
-
-::: gotenberg_client.options.WatermarkStampSource
-    handler: python
-
-::: gotenberg_client.options.WatermarkStampOptions
-    handler: python
-
-::: gotenberg_client.options.RotateAngle
     handler: python
 
 ::: gotenberg_client.options.DownloadFromUrl
@@ -43,4 +34,16 @@
     handler: python
 
 ::: gotenberg_client.options.PageLayout
+    handler: python
+
+::: gotenberg_client.options.PdfUaFormat
+    handler: python
+
+::: gotenberg_client.options.FacturXLevel
+    handler: python
+
+::: gotenberg_client.options.StampFont
+    handler: python
+
+::: gotenberg_client.options.RenderFormat
     handler: python
