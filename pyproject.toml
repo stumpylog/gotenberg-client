@@ -151,7 +151,7 @@ dependencies = [
   "httpx",
   "httpx2",
   "magika>=1",
-  "mypy ~= 2.4",
+  "mypy == 2.5.0",
   "niquests>=3",
   "pikepdf",
   "pypdf",

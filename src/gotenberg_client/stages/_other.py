@@ -138,7 +138,8 @@ class ConvertColors:
     target: Literal["cmyk", "rgb", "gray", "output-intent"]
 
     def __post_init__(self) -> None:
-        if self.target not in ("cmyk", "rgb", "gray", "output-intent"):
+        target: object = self.target
+        if target not in ("cmyk", "rgb", "gray", "output-intent"):
             msg = "ConvertColors 'target' must be cmyk, rgb, gray or output-intent"
             raise ValueError(msg)
 
